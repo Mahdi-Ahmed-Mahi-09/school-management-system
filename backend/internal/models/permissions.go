@@ -105,6 +105,13 @@ const (
 	PermRoutinesManage     Permission = "routines:manage"
 	PermRoutinesPublish    Permission = "routines:publish"
 	PermRoutineScheduleOwn Permission = "routines:view_own"
+
+	// Fee structures (fee policies, not payments): administrators only.
+	// Manage covers categories, structures, items and installment plans;
+	// publish covers publishing, archiving and starting revisions.
+	PermFeesRead    Permission = "fees:read"
+	PermFeesManage  Permission = "fees:manage"
+	PermFeesPublish Permission = "fees:publish"
 )
 
 // selfService permissions are granted to every authenticated role.
@@ -171,6 +178,9 @@ var userAdministration = []Permission{
 	PermRoutinesRead,
 	PermRoutinesManage,
 	PermRoutinesPublish,
+	PermFeesRead,
+	PermFeesManage,
+	PermFeesPublish,
 }
 
 // teaching permissions let teachers take attendance for their own sections.

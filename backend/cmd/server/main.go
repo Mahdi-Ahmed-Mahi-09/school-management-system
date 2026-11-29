@@ -82,6 +82,7 @@ func run() error {
 	examinationSvc := service.NewExaminationService(examRepo, activityRepo, cfg.Timezone)
 	resultSvc := service.NewResultService(repository.NewPostgresResultRepository(pool), examRepo, activityRepo)
 	routineSvc := service.NewRoutineService(repository.NewPostgresRoutineRepository(pool), activityRepo, cfg.Timezone)
+	feeSvc := service.NewFeeService(repository.NewPostgresFeeRepository(pool), activityRepo)
 	classSubjectSvc := service.NewClassSubjectService(repository.NewPostgresClassSubjectRepository(pool), classRepo, subjectRepo, activityRepo)
 
 	engine := router.New(router.Deps{
@@ -102,6 +103,7 @@ func run() error {
 		Examinations:        examinationSvc,
 		Results:             resultSvc,
 		Routines:            routineSvc,
+		Fees:                feeSvc,
 		Cookie:              handler.CookieConfig{Name: cfg.CookieName, Secure: cfg.CookieSecure, Domain: cfg.CookieDomain},
 		AllowedOrigins:      cfg.CORSAllowedOrigins,
 		LoginRateLimit:      cfg.LoginRateLimit,

@@ -72,7 +72,9 @@ func newTestServer(t *testing.T, loginLimit int) *testServer {
 		// Likewise for marks and results.
 		Results: service.NewResultService(nil, nil, activity),
 		// Likewise for class routines.
-		Routines:        service.NewRoutineService(nil, activity, time.UTC),
+		Routines: service.NewRoutineService(nil, activity, time.UTC),
+		// Likewise for fee structures.
+		Fees:            service.NewFeeService(nil, activity),
 		Cookie:          handler.CookieConfig{Name: cookieName},
 		AllowedOrigins:  []string{"http://localhost:5173"},
 		LoginRateLimit:  loginLimit,

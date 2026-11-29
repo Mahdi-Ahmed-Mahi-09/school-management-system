@@ -7,6 +7,7 @@ import { CurrentYearPill } from '../../components/academic-years/CurrentYearPill
 import { EnrollmentHistoryList } from '../../components/enrollments/EnrollmentHistoryList'
 import { AdmissionTypeLabel, EnrollmentStatusBadge } from '../../components/enrollments/EnrollmentBadges'
 import { EnrollmentFormModal } from '../../components/enrollments/EnrollmentFormModal'
+import { EnrollmentFeeCard } from '../../components/fees/EnrollmentFeeCard'
 import { useEnrollmentActions } from '../../components/enrollments/useEnrollmentActions'
 import { Breadcrumbs } from '../../components/ui/Breadcrumbs'
 import { Button } from '../../components/ui/Button'
@@ -176,6 +177,7 @@ export default function EnrollmentDetailPage() {
             <DetailItem label="Created" value={`${formatDateTime(e.created_at)}${e.created_by?.name ? ` by ${e.created_by.name}` : ''}`} wide />
             <DetailItem label="Last updated" value={`${formatDateTime(e.updated_at)}${e.updated_by?.name ? ` by ${e.updated_by.name}` : ''}`} wide />
           </DetailSection>
+          {can(PERMISSIONS.FEES_READ) && <EnrollmentFeeCard enrollmentId={e.id} />}
         </div>
         <Card className="h-fit lg:col-span-2">
           <div className="flex items-center gap-2.5 border-b border-slate-100 px-5 py-3.5 sm:px-6">

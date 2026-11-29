@@ -332,3 +332,39 @@ export const routinesApi = {
   /** The signed-in teacher's published schedule. */
   mine: (params) => api.get('/my-routine', { params }).then(unwrap),
 }
+
+export const feeCategoriesApi = {
+  /** Resolves to `{ categories, meta }`. */
+  list: (params, { signal } = {}) =>
+    api.get('/fee-categories', { params, signal }).then((res) => ({ categories: res.data.data, meta: res.data.meta })),
+  get: (id) => api.get(`/fee-categories/${id}`).then(unwrap),
+  create: (payload) => api.post('/fee-categories', payload).then(unwrap),
+  update: (id, payload) => api.put(`/fee-categories/${id}`, payload).then(unwrap),
+  setStatus: (id, status) => api.patch(`/fee-categories/${id}/status`, { status }).then(unwrap),
+  remove: (id) => api.delete(`/fee-categories/${id}`).then(unwrap),
+}
+
+export const feeStructuresApi = {
+  /** Resolves to `{ structures, meta }`; each structure carries its `summary` by billing frequency. */
+  list: (params, { signal } = {}) =>
+    api.get('/fee-structures', { params, signal }).then((res) => ({ structures: res.data.data, meta: res.data.meta })),
+  stats: (params) => api.get('/fee-structures/statistics', { params }).then(unwrap),
+  /** The structure with `items` (and installments), `check` and `related` published structures. */
+  get: (id) => api.get(`/fee-structures/${id}`).then(unwrap),
+  history: (id) => api.get(`/fee-structures/${id}/history`).then(unwrap),
+  publishCheck: (id) => api.get(`/fee-structures/${id}/publish-check`).then(unwrap),
+  /** The published structure that applies to a section or an enrollment. */
+  applicable: (params) => api.get('/fee-structures/applicable', { params }).then(unwrap),
+  create: (payload) => api.post('/fee-structures', payload).then(unwrap),
+  update: (id, payload) => api.put(`/fee-structures/${id}`, payload).then(unwrap),
+  remove: (id) => api.delete(`/fee-structures/${id}`).then(unwrap),
+  addItems: (id, items) => api.post(`/fee-structures/${id}/items`, { items }).then(unwrap),
+  reorder: (id, itemIds) => api.put(`/fee-structures/${id}/items/order`, { item_ids: itemIds }).then(unwrap),
+  updateItem: (itemId, payload) => api.put(`/fee-structure-items/${itemId}`, payload).then(unwrap),
+  removeItem: (itemId) => api.delete(`/fee-structure-items/${itemId}`).then(unwrap),
+  setInstallments: (itemId, payload) => api.put(`/fee-structure-items/${itemId}/installments`, payload).then(unwrap),
+  clearInstallments: (itemId) => api.delete(`/fee-structure-items/${itemId}/installments`).then(unwrap),
+  publish: (id) => api.post(`/fee-structures/${id}/publish`).then(unwrap),
+  archive: (id, reason) => api.post(`/fee-structures/${id}/archive`, { reason }).then(unwrap),
+  revise: (id) => api.post(`/fee-structures/${id}/revisions`).then(unwrap),
+}

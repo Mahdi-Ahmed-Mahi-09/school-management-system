@@ -12,6 +12,7 @@ import { KpiCards } from '../../components/dashboard/KpiCards'
 import { QuickActions } from '../../components/dashboard/QuickActions'
 import { RecentActivity, RecentAdmissions, RecentNotices } from '../../components/dashboard/RecentLists'
 import { RoutineOverview } from '../../components/dashboard/RoutineOverview'
+import { FeeStructureOverview } from '../../components/dashboard/FeeStructureOverview'
 import { Card, ErrorState } from '../../components/ui/Display'
 import { useToast } from '../../components/ui/Toast'
 
@@ -101,6 +102,8 @@ export default function AdminDashboardPage() {
           </div>
 
           <RoutineOverview refreshKey={data.generated_at} />
+
+          <FeeStructureOverview refreshKey={data.generated_at} />
 
           <div className="grid gap-6 lg:grid-cols-2">
             <RecentAdmissions section={data.recent_admissions} />

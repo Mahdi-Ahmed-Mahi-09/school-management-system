@@ -45,6 +45,11 @@ const MarksReviewPage = lazy(() => import('./pages/results/MarksReviewPage'))
 const ReportCardPage = lazy(() => import('./pages/results/ReportCardPage'))
 const ResultsDashboardPage = lazy(() => import('./pages/results/ResultsDashboardPage'))
 const DailyRoutinePage = lazy(() => import('./pages/routines/DailyRoutinePage'))
+const FeeCategoriesPage = lazy(() => import('./pages/fees/FeeCategoriesPage'))
+const FeeStructureDetailPage = lazy(() => import('./pages/fees/FeeStructureDetailPage'))
+const FeeStructureFormPage = lazy(() => import('./pages/fees/FeeStructureFormPage'))
+const FeeStructurePrintPage = lazy(() => import('./pages/fees/FeeStructurePrintPage'))
+const FeeStructuresPage = lazy(() => import('./pages/fees/FeeStructuresPage'))
 const MyRoutinePage = lazy(() => import('./pages/routines/MyRoutinePage'))
 const RoutineDetailPage = lazy(() => import('./pages/routines/RoutineDetailPage'))
 const RoutinePrintPage = lazy(() => import('./pages/routines/RoutinePrintPage'))
@@ -184,6 +189,15 @@ export default function App() {
                   </Route>
                   <Route element={<RequireAccess permission={PERMISSIONS.TEACHERS_UPDATE} />}>
                     <Route path="teachers/:id/edit" element={<TeacherFormPage />} />
+                  </Route>
+                </Route>
+                <Route element={<RequireAccess permission={PERMISSIONS.FEES_READ} roles={['admin']} />}>
+                  <Route path="fees" element={<FeeStructuresPage />} />
+                  <Route path="fees/categories" element={<FeeCategoriesPage />} />
+                  <Route path="fees/structures/:id" element={<FeeStructureDetailPage />} />
+                  <Route path="fees/structures/:id/print" element={<FeeStructurePrintPage />} />
+                  <Route element={<RequireAccess permission={PERMISSIONS.FEES_MANAGE} />}>
+                    <Route path="fees/structures/new" element={<FeeStructureFormPage />} />
                   </Route>
                 </Route>
                 <Route element={<RequireAccess permission={PERMISSIONS.ROUTINES_READ} roles={['admin']} />}>

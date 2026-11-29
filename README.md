@@ -280,6 +280,19 @@ Weekly class timetables per section (Feature 06) and academic year (Feature 05),
 - **Printing:** a print layout (A4 landscape, no navigation) with the class, section, academic year, working days, the weekly grid with breaks, subject teachers and rooms; teacher schedules and the daily routine print too.
 - **Access:** reading routines (`routines:read`), managing them (`routines:manage`) and publishing/archiving (`routines:publish`) are administrator-only; teachers (`routines:view_own`) only see their own periods in published routines.
 
+### Feature 14 — Fee Structure Management
+
+The official fee policies of the school: which fees each class pays in an academic year (Feature 05, Feature 06), how often, and in which installments. This module defines fees only — student invoices, charges, payments, receipts, dues and financial reports belong to Feature 15 and are not implemented here.
+
+- **Fee categories** (`/fees/categories`): configurable fee heads with a unique code and a type — one-time (billed once, e.g. Admission Fee) or recurring (monthly, quarterly, half-yearly or annual, e.g. Tuition Fee). Names and codes are unique (case-insensitive). Categories can be deactivated; once a published structure uses one, its name, code and type are kept as they are, and a category any structure uses can't be deleted.
+- **Fee structures** (`/fees`): one per academic year and class, optionally overridden for a single section. Created in three steps — basic information (academic year, class, optional section, a suggested code), fee items (category, amount in BDT, billing frequency, compulsory or optional, note; add, reorder and remove rows with live totals) and a review — and saved as a draft. Each category appears once per structure; amounts must be greater than zero with at most two decimals; frequencies must suit the category. Completed academic years and inactive classes, sections and categories are refused. Search, filters (year, class, section scope, status, fee category, billing frequency), paging and statistics (structures by status, categories, classes without a published structure).
+- **Exact money:** amounts are `NUMERIC(12,2)` in PostgreSQL and integer paisa in Go and in the browser — never floating point. **Totals are kept per billing frequency** (one-time, monthly, quarterly, half-yearly, annual; compulsory and optional separately) and never added across frequencies into one misleading figure.
+- **Installment plans** for one-time and annual fees: 2–24 installments with names and due dates (within the academic year, in order), entered as fixed amounts that must add up exactly to the fee, or as percentages that must add up to exactly 100%. Percentage shares are rounded down to the paisa and the last installment takes the remainder, so the total is always exact; changing the fee amount re-splits a percentage plan. The server recalculates everything, and a deferred database trigger refuses any plan that doesn't add up.
+- **Publication:** draft → published → archived, with a validation summary (items present, categories active, amounts and frequencies valid, installment totals and dates valid, scope valid, no other structure published for the same year, class and scope). One published structure per year, class and scope is guaranteed by a unique index. A section's own structure takes precedence over the class structure for its students, so a student is matched to exactly one (`GET /enrollments/:id/fee-structure`, shown on the enrollment page).
+- **Historical integrity:** published and archived structures, their items and installments can't be edited or deleted (enforced by database triggers), so the fees in force at any time stay on record for future billing. Changes are made in a **revision**: a draft copy (same code, revision + 1) that, when published, archives the structure it replaces in the same transaction. Every revision keeps who created and published it, and the audit trail records each change.
+- **Preview & print** (`/fees/structures/:id/print`): fees, frequencies, compulsory/optional, installments and the summary by frequency, without navigation. The admin dashboard shows the current year's fee structure numbers; fee collection stays “not available” until payments exist.
+- **Access:** reading (`fees:read`), managing (`fees:manage`) and publishing, archiving and revising (`fees:publish`) are administrator-only.
+
 ## Getting started
 
 ### 1. Database
@@ -509,6 +522,27 @@ Every `POST`, `PUT`, `PATCH` and `DELETE` request must include the header `X-Req
 | GET    | `/sections/:id/routine` | Admin (`routines:read`) | A section's current routine |
 | GET    | `/teachers/:id/routine` | Admin (`routines:read`) | A teacher's periods (`academic_year_id`, `status`) |
 | GET    | `/my-routine` | Teacher (`routines:view_own`) | The signed-in teacher's published periods |
+| GET    | `/fee-categories`, `/fee-categories/:id` | Admin (`fees:read`) | Categories (`search`, `status`, `category_type`, paging) with usage counts |
+| POST / PUT | `/fee-categories`, `/fee-categories/:id` | Admin (`fees:manage`) | `name`, `code`, `category_type` (`recurring` / `one_time`), `description` |
+| PATCH  | `/fee-categories/:id/status` | Admin (`fees:manage`) | Activate or deactivate |
+| DELETE | `/fee-categories/:id` | Admin (`fees:manage`) | Delete a category no structure uses |
+| GET    | `/fee-structures` | Admin (`fees:read`) | Structures with totals per frequency (`academic_year_id`, `class_id`, `section_id`, `scope=class`, `status`, `category_id`, `billing_frequency`, `search`, paging) |
+| GET    | `/fee-structures/statistics` | Admin (`fees:read`) | Counts for a year (default: current) |
+| GET    | `/fee-structures/applicable` | Admin (`fees:read`) | The published structure for a `section_id` or `enrollment_id` (also `GET /enrollments/:id/fee-structure`) |
+| GET    | `/fee-structures/:id`, `/preview`, `/items` | Admin (`fees:read`) | A structure with items, installments, summary and check |
+| GET    | `/fee-structures/:id/history` | Admin (`fees:read`) | Every revision and the audit trail |
+| GET    | `/fee-structures/:id/publish-check` | Admin (`fees:publish`) | `{ ready, issues, warnings, supersedes }` |
+| POST   | `/fee-structures` | Admin (`fees:manage`) | Create a draft (`name`, `code`, `academic_year_id`, `class_id`, optional `section_id`, `description`, `items[]`) |
+| PUT    | `/fee-structures/:id` | Admin (`fees:manage`) | Name, code, description and section scope of a draft (`version`) |
+| DELETE | `/fee-structures/:id` | Admin (`fees:manage`) | Delete a draft |
+| POST   | `/fee-structures/:id/items` | Admin (`fees:manage`) | Add items (`items[]` with `category_id`, `amount`, `billing_frequency`, `is_compulsory`, `description`) |
+| PUT    | `/fee-structures/:id/items/order` | Admin (`fees:manage`) | Reorder items (`item_ids`) |
+| PUT / DELETE | `/fee-structure-items/:id` | Admin (`fees:manage`) | Change (`version`) or remove an item of a draft |
+| GET    | `/fee-structure-items/:id/installments` | Admin (`fees:read`) | An item with its installment plan |
+| PUT / DELETE | `/fee-structure-items/:id/installments` | Admin (`fees:manage`) | Replace (`mode` `amount` / `percent`, `installments[]` with `name`, `amount` or `percentage`, `due_date`) or remove a plan |
+| POST   | `/fee-structures/:id/publish` | Admin (`fees:publish`) | Publish (a revision archives the structure it replaces) |
+| POST   | `/fee-structures/:id/archive` | Admin (`fees:publish`) | Archive a published structure (optional `reason`) |
+| POST   | `/fee-structures/:id/revisions` | Admin (`fees:publish`) | Start a draft revision of a published structure |
 
 ## Project structure
 

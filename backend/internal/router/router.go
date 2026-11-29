@@ -41,6 +41,7 @@ type Deps struct {
 	Examinations        *service.ExaminationService
 	Results             *service.ResultService
 	Routines            *service.RoutineService
+	Fees                *service.FeeService
 	Cookie              handler.CookieConfig
 	AllowedOrigins      []string
 	LoginRateLimit      int
@@ -83,6 +84,7 @@ func New(d Deps) *gin.Engine {
 	attendanceH := handler.NewAttendanceHandler(d.Attendance)
 	examH := handler.NewExaminationHandler(d.Examinations)
 	routineH := handler.NewRoutineHandler(d.Routines)
+	feeH := handler.NewFeeHandler(d.Fees)
 	resultH := handler.NewResultHandler(d.Results)
 	loginLimiter := middleware.NewRateLimiter(d.LoginRateLimit, d.LoginRateWindow)
 
@@ -374,6 +376,43 @@ func New(d Deps) *gin.Engine {
 
 	sections.GET("/:id/routine", middleware.RequirePermission(models.PermRoutinesRead), routineH.SectionRoutine)
 	teachers.GET("/:id/routine", middleware.RequirePermission(models.PermRoutinesRead), routineH.TeacherRoutine)
+
+	// Fee categories and fee structures (fee policies only; no billing or
+	// payments): admin role AND the specific permission are both required.
+	feeCats := protected.Group("/fee-categories", middleware.RequireRoles(models.RoleAdmin))
+	feeCats.GET("", middleware.RequirePermission(models.PermFeesRead), feeH.Categories)
+	feeCats.GET("/:id", middleware.RequirePermission(models.PermFeesRead), feeH.Category)
+	feeCats.POST("", middleware.RequirePermission(models.PermFeesManage), feeH.CreateCategory)
+	feeCats.PUT("/:id", middleware.RequirePermission(models.PermFeesManage), feeH.UpdateCategory)
+	feeCats.PATCH("/:id/status", middleware.RequirePermission(models.PermFeesManage), feeH.SetCategoryStatus)
+	feeCats.DELETE("/:id", middleware.RequirePermission(models.PermFeesManage), feeH.DeleteCategory)
+
+	fees := protected.Group("/fee-structures", middleware.RequireRoles(models.RoleAdmin))
+	fees.GET("", middleware.RequirePermission(models.PermFeesRead), feeH.Structures)
+	fees.GET("/statistics", middleware.RequirePermission(models.PermFeesRead), feeH.Stats)
+	fees.GET("/applicable", middleware.RequirePermission(models.PermFeesRead), feeH.Applicable)
+	fees.GET("/:id", middleware.RequirePermission(models.PermFeesRead), feeH.Structure)
+	fees.GET("/:id/preview", middleware.RequirePermission(models.PermFeesRead), feeH.Structure)
+	fees.GET("/:id/items", middleware.RequirePermission(models.PermFeesRead), feeH.Items)
+	fees.GET("/:id/history", middleware.RequirePermission(models.PermFeesRead), feeH.History)
+	fees.GET("/:id/publish-check", middleware.RequirePermission(models.PermFeesPublish), feeH.PublishCheck)
+	fees.POST("", middleware.RequirePermission(models.PermFeesManage), feeH.CreateStructure)
+	fees.PUT("/:id", middleware.RequirePermission(models.PermFeesManage), feeH.UpdateStructure)
+	fees.DELETE("/:id", middleware.RequirePermission(models.PermFeesManage), feeH.DeleteStructure)
+	fees.POST("/:id/items", middleware.RequirePermission(models.PermFeesManage), feeH.AddItems)
+	fees.PUT("/:id/items/order", middleware.RequirePermission(models.PermFeesManage), feeH.ReorderItems)
+	fees.POST("/:id/publish", middleware.RequirePermission(models.PermFeesPublish), feeH.Publish)
+	fees.POST("/:id/archive", middleware.RequirePermission(models.PermFeesPublish), feeH.Archive)
+	fees.POST("/:id/revisions", middleware.RequirePermission(models.PermFeesPublish), feeH.Revise)
+
+	feeItems := protected.Group("/fee-structure-items", middleware.RequireRoles(models.RoleAdmin))
+	feeItems.PUT("/:id", middleware.RequirePermission(models.PermFeesManage), feeH.UpdateItem)
+	feeItems.DELETE("/:id", middleware.RequirePermission(models.PermFeesManage), feeH.DeleteItem)
+	feeItems.GET("/:id/installments", middleware.RequirePermission(models.PermFeesRead), feeH.Installments)
+	feeItems.PUT("/:id/installments", middleware.RequirePermission(models.PermFeesManage), feeH.SetInstallments)
+	feeItems.DELETE("/:id/installments", middleware.RequirePermission(models.PermFeesManage), feeH.ClearInstallments)
+
+	enrollments.GET("/:id/fee-structure", middleware.RequirePermission(models.PermFeesRead), feeH.EnrollmentFee)
 
 	// A teacher's own teaching schedule, from published routines only.
 	protected.GET("/my-routine", middleware.RequireRoles(models.RoleAdmin, models.RoleTeacher),

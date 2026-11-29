@@ -112,6 +112,9 @@ export const PERMISSIONS = {
   ROUTINES_MANAGE: 'routines:manage',
   ROUTINES_PUBLISH: 'routines:publish',
   ROUTINES_VIEW_OWN: 'routines:view_own',
+  FEES_READ: 'fees:read',
+  FEES_MANAGE: 'fees:manage',
+  FEES_PUBLISH: 'fees:publish',
 }
 
 export const PERMISSION_LABELS = {
@@ -168,4 +171,7 @@ export const PERMISSION_LABELS = {
   'routines:manage': 'Create, edit, copy and delete class routines and their periods',
   'routines:publish': 'Publish and archive class routines',
   'routines:view_own': 'View your own teaching schedule',
+  'fees:read': 'View fee categories and fee structures',
+  'fees:manage': 'Create and edit fee categories, fee structures and installment plans',
+  'fees:publish': 'Publish, archive and revise fee structures',
 }
