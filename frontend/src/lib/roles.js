@@ -108,6 +108,10 @@ export const PERMISSIONS = {
   RESULTS_READ: 'results:read',
   RESULTS_PROCESS: 'results:process',
   RESULTS_PUBLISH: 'results:publish',
+  ROUTINES_READ: 'routines:read',
+  ROUTINES_MANAGE: 'routines:manage',
+  ROUTINES_PUBLISH: 'routines:publish',
+  ROUTINES_VIEW_OWN: 'routines:view_own',
 }
 
 export const PERMISSION_LABELS = {
@@ -160,4 +164,8 @@ export const PERMISSION_LABELS = {
   'results:read': 'View results, merit lists and report cards',
   'results:process': 'Process and verify results',
   'results:publish': 'Publish and correct results',
+  'routines:read': 'View class routines and teacher-wise and daily timetables',
+  'routines:manage': 'Create, edit, copy and delete class routines and their periods',
+  'routines:publish': 'Publish and archive class routines',
+  'routines:view_own': 'View your own teaching schedule',
 }

@@ -40,6 +40,7 @@ type Deps struct {
 	Attendance          *service.AttendanceService
 	Examinations        *service.ExaminationService
 	Results             *service.ResultService
+	Routines            *service.RoutineService
 	Cookie              handler.CookieConfig
 	AllowedOrigins      []string
 	LoginRateLimit      int
@@ -81,6 +82,7 @@ func New(d Deps) *gin.Engine {
 	assignH := handler.NewTeacherAssignmentHandler(d.TeacherAssignments)
 	attendanceH := handler.NewAttendanceHandler(d.Attendance)
 	examH := handler.NewExaminationHandler(d.Examinations)
+	routineH := handler.NewRoutineHandler(d.Routines)
 	resultH := handler.NewResultHandler(d.Results)
 	loginLimiter := middleware.NewRateLimiter(d.LoginRateLimit, d.LoginRateWindow)
 
@@ -345,6 +347,37 @@ func New(d Deps) *gin.Engine {
 	resultsAdmin.GET("/examinations/:id/students/:studentId/report-card", middleware.RequirePermission(models.PermResultsRead), resultH.ReportCard)
 	resultsAdmin.GET("/examination-results/:id", middleware.RequirePermission(models.PermResultsRead), resultH.Result)
 	resultsAdmin.GET("/students/:id/examination-results", middleware.RequirePermission(models.PermResultsRead), resultH.StudentResults)
+
+	// Class routines: admin role AND the specific permission are both
+	// required. Manage covers routines, periods and copies; publish covers
+	// publishing and archiving.
+	routines := protected.Group("/routines", middleware.RequireRoles(models.RoleAdmin))
+	routines.GET("", middleware.RequirePermission(models.PermRoutinesRead), routineH.List)
+	routines.GET("/statistics", middleware.RequirePermission(models.PermRoutinesRead), routineH.Stats)
+	routines.GET("/daily", middleware.RequirePermission(models.PermRoutinesRead), routineH.Daily)
+	routines.GET("/:id", middleware.RequirePermission(models.PermRoutinesRead), routineH.Get)
+	routines.GET("/:id/entries", middleware.RequirePermission(models.PermRoutinesRead), routineH.Entries)
+	routines.GET("/:id/history", middleware.RequirePermission(models.PermRoutinesRead), routineH.History)
+	routines.GET("/:id/publish-check", middleware.RequirePermission(models.PermRoutinesPublish), routineH.PublishCheck)
+	routines.POST("", middleware.RequirePermission(models.PermRoutinesManage), routineH.Create)
+	routines.PUT("/:id", middleware.RequirePermission(models.PermRoutinesManage), routineH.Update)
+	routines.DELETE("/:id", middleware.RequirePermission(models.PermRoutinesManage), routineH.Delete)
+	routines.POST("/:id/entries", middleware.RequirePermission(models.PermRoutinesManage), routineH.AddEntry)
+	routines.POST("/:id/entries/bulk", middleware.RequirePermission(models.PermRoutinesManage), routineH.AddEntries)
+	routines.POST("/:id/copy", middleware.RequirePermission(models.PermRoutinesManage), routineH.Copy)
+	routines.POST("/:id/publish", middleware.RequirePermission(models.PermRoutinesPublish), routineH.Publish)
+	routines.PATCH("/:id/archive", middleware.RequirePermission(models.PermRoutinesPublish), routineH.Archive)
+
+	routineEntries := protected.Group("/routine-entries", middleware.RequireRoles(models.RoleAdmin))
+	routineEntries.PUT("/:id", middleware.RequirePermission(models.PermRoutinesManage), routineH.UpdateEntry)
+	routineEntries.DELETE("/:id", middleware.RequirePermission(models.PermRoutinesManage), routineH.DeleteEntry)
+
+	sections.GET("/:id/routine", middleware.RequirePermission(models.PermRoutinesRead), routineH.SectionRoutine)
+	teachers.GET("/:id/routine", middleware.RequirePermission(models.PermRoutinesRead), routineH.TeacherRoutine)
+
+	// A teacher's own teaching schedule, from published routines only.
+	protected.GET("/my-routine", middleware.RequireRoles(models.RoleAdmin, models.RoleTeacher),
+		middleware.RequirePermission(models.PermRoutineScheduleOwn), routineH.MyRoutine)
 
 	return r
 }

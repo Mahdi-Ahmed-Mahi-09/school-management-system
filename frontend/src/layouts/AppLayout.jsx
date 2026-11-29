@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Award, BarChart3, NotebookPen, CalendarClock, FilePenLine, BookOpen, BookUser, CalendarCheck2, CalendarRange, ClipboardCheck, ClipboardList, History, Sparkles, ChevronsUpDown, ListChecks, GraduationCap, LayoutGrid, Rows3, KeyRound, Presentation, LayoutDashboard, LogOut, Menu as MenuIcon, UserRound, Users, X } from 'lucide-react'
+import { Award, BarChart3, CalendarDays, Clock3, Table2, UsersRound, NotebookPen, CalendarClock, FilePenLine, BookOpen, BookUser, CalendarCheck2, CalendarRange, ClipboardCheck, ClipboardList, History, Sparkles, ChevronsUpDown, ListChecks, GraduationCap, LayoutGrid, Rows3, KeyRound, Presentation, LayoutDashboard, LogOut, Menu as MenuIcon, UserRound, Users, X } from 'lucide-react'
 import { Wordmark } from '../components/brand/Logo'
 import { Alert, Avatar } from '../components/ui/Display'
 import { Menu } from '../components/ui/Menu'
@@ -43,6 +43,15 @@ const NAV_SECTIONS = [
     ],
   },
   {
+    label: 'Timetables',
+    items: [
+      { to: '/routines', label: 'Class routines', icon: Table2, permission: PERMISSIONS.ROUTINES_READ, end: true },
+      { to: '/routines/teachers', label: 'Teacher schedules', icon: UsersRound, permission: PERMISSIONS.ROUTINES_READ },
+      { to: '/routines/daily', label: 'Daily routine', icon: Clock3, permission: PERMISSIONS.ROUTINES_READ },
+      { to: '/my-routine', label: 'My routine', icon: CalendarDays, permission: PERMISSIONS.ROUTINES_VIEW_OWN, roles: ['teacher'] },
+    ],
+  },
+  {
     label: 'Examinations',
     items: [
       { to: '/examinations', label: 'Examinations', icon: FilePenLine, permission: PERMISSIONS.EXAMS_READ },
@@ -58,11 +67,11 @@ const NAV_SECTIONS = [
 ]
 
 function Navigation({ onNavigate }) {
-  const { can } = useAuth()
+  const { can, user } = useAuth()
   return (
     <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5" aria-label="Main">
       {NAV_SECTIONS.map((section) => {
-        const items = section.items.filter((i) => !i.permission || can(i.permission))
+        const items = section.items.filter((i) => (!i.permission || can(i.permission)) && (!i.roles || i.roles.includes(user?.role)))
         if (!items.length) return null
         return (
           <div key={section.label}>

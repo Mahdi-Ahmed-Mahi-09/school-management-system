@@ -300,3 +300,35 @@ export const usersApi = {
   changeStatus: (id, status) => api.patch(`/users/${id}/status`, { status }).then(unwrap),
   resetPassword: (id, payload) => api.put(`/users/${id}/password`, payload).then(unwrap),
 }
+
+export const routinesApi = {
+  /** Resolves to `{ routines, meta }`. */
+  list: (params, { signal } = {}) =>
+    api.get('/routines', { params, signal }).then((res) => ({ routines: res.data.data, meta: res.data.meta })),
+  /** Counts for one academic year (default: current). */
+  stats: (params) => api.get('/routines/statistics', { params }).then(unwrap),
+  /** The routine with `entries`, `subjects` (with assigned teachers) and `check`. */
+  get: (id) => api.get(`/routines/${id}`).then(unwrap),
+  create: (payload) => api.post('/routines', payload).then(unwrap),
+  /** Name and working days; `version` is required, `reason` once published. */
+  update: (id, payload) => api.put(`/routines/${id}`, payload).then(unwrap),
+  remove: (id) => api.delete(`/routines/${id}`).then(unwrap),
+  history: (id) => api.get(`/routines/${id}/history`).then(unwrap),
+  /** `{ ready, issues, warnings, periods, breaks, working_days }` without changing anything. */
+  publishCheck: (id) => api.get(`/routines/${id}/publish-check`).then(unwrap),
+  publish: (id) => api.post(`/routines/${id}/publish`).then(unwrap),
+  archive: (id, reason) => api.patch(`/routines/${id}/archive`, { reason }).then(unwrap),
+  /** Each call resolves to the routine's new state. */
+  addEntry: (id, payload) => api.post(`/routines/${id}/entries`, payload).then(unwrap),
+  /** All-or-nothing; resolves to `{ created, routine }`. */
+  addEntries: (id, payload) => api.post(`/routines/${id}/entries/bulk`, payload).then(unwrap),
+  updateEntry: (entryId, payload) => api.put(`/routine-entries/${entryId}`, payload).then(unwrap),
+  removeEntry: (entryId, reason) => api.delete(`/routine-entries/${entryId}`, { params: reason ? { reason } : undefined }).then(unwrap),
+  /** With `dry_run` it only previews; resolves to `{ items, ready, issues, copied, routine }`. */
+  copy: (id, payload) => api.post(`/routines/${id}/copy`, payload).then(unwrap),
+  sectionRoutine: (sectionId) => api.get(`/sections/${sectionId}/routine`).then(unwrap),
+  teacherRoutine: (teacherId, params) => api.get(`/teachers/${teacherId}/routine`, { params }).then(unwrap),
+  daily: (params) => api.get('/routines/daily', { params }).then(unwrap),
+  /** The signed-in teacher's published schedule. */
+  mine: (params) => api.get('/my-routine', { params }).then(unwrap),
+}

@@ -14,6 +14,7 @@ import {
   NotebookPen,
   PencilLine,
   ShieldAlert,
+  Table2,
   Trash2,
   UserRound,
   UserRoundX,
@@ -151,7 +152,13 @@ export default function TeacherProfilePage() {
               </span>
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            {can(PERMISSIONS.ROUTINES_READ) && (
+              <Link to={`/routines/teachers?teacher=${t.id}`} className={buttonClasses('secondary')}>
+                <Table2 className="size-4" aria-hidden="true" />
+                Schedule
+              </Link>
+            )}
             {can(PERMISSIONS.TEACHERS_UPDATE) && (
               <Link to={`/teachers/${t.id}/edit`} className={buttonClasses('secondary')}>
                 <PencilLine className="size-4" aria-hidden="true" />

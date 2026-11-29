@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, NotebookPen, CalendarCheck2, CalendarClock, Check, ClipboardCheck, KeyRound, ShieldCheck, UserRound } from 'lucide-react'
+import { ArrowUpRight, CalendarDays, NotebookPen, CalendarCheck2, CalendarClock, Check, ClipboardCheck, KeyRound, ShieldCheck, UserRound } from 'lucide-react'
 import { DashboardSkeleton } from '../components/dashboard/DashboardSkeleton'
 import { Card, CardHeader, PageHeader, RoleBadge, StatusBadge } from '../components/ui/Display'
 import { useAuth } from '../hooks/useAuth'
@@ -89,6 +89,11 @@ function MemberDashboard() {
         <div className="grid gap-4 sm:grid-cols-2">
           <QuickLink to="/attendance/mark" icon={ClipboardCheck} title="Take attendance" description="Mark today's attendance for your sections" />
           <QuickLink to="/attendance" icon={CalendarCheck2} title="My sections today" description="See which sections are done and which are pending" />
+        </div>
+      )}
+      {can(PERMISSIONS.ROUTINES_VIEW_OWN) && user.role === 'teacher' && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <QuickLink to="/my-routine" icon={CalendarDays} title="My routine" description="Your weekly teaching schedule and today's periods" />
         </div>
       )}
       {can(PERMISSIONS.EXAM_TIMETABLES_READ) && (

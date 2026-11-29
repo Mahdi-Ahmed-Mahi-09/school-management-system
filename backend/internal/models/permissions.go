@@ -98,6 +98,13 @@ const (
 	PermResultsRead    Permission = "results:read"
 	PermResultsProcess Permission = "results:process"
 	PermResultsPublish Permission = "results:publish"
+
+	// Class routines: created, edited, published and archived by
+	// administrators. Teachers read their own published teaching schedule.
+	PermRoutinesRead       Permission = "routines:read"
+	PermRoutinesManage     Permission = "routines:manage"
+	PermRoutinesPublish    Permission = "routines:publish"
+	PermRoutineScheduleOwn Permission = "routines:view_own"
 )
 
 // selfService permissions are granted to every authenticated role.
@@ -161,10 +168,13 @@ var userAdministration = []Permission{
 	PermResultsRead,
 	PermResultsProcess,
 	PermResultsPublish,
+	PermRoutinesRead,
+	PermRoutinesManage,
+	PermRoutinesPublish,
 }
 
 // teaching permissions let teachers take attendance for their own sections.
-var teaching = []Permission{PermAttendanceRead, PermAttendanceMark, PermExamTimetablesRead, PermMarksEnter}
+var teaching = []Permission{PermAttendanceRead, PermAttendanceMark, PermExamTimetablesRead, PermMarksEnter, PermRoutineScheduleOwn}
 
 // rolePermissions is the single source of truth for role-based access control.
 var rolePermissions = map[Role][]Permission{

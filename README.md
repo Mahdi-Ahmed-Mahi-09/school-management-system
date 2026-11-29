@@ -266,6 +266,20 @@ Marks for the papers of published examinations (Feature 11), entered per section
 - **Dashboard and reports:** students, marks entered and pending, sheets finalized, results processed, passed, failed and published, pass percentage, average and highest GPA, highest marks (filterable by class and section); results with search and pass/fail filter; printable report cards (`/results/:examId/students/:studentId`) with subject grades, totals, GPA, grade, result, position and publication date (unpublished results are labelled and shown to administrators only); the student profile lists each examination result.
 - **Access:** teachers (`marks:enter`) can view and enter marks for their own papers and sections and submit them; configuring, verifying, processing, publishing and every result report are administrator-only. Enrollments with marks can't be deleted (`ENROLLMENT_HAS_MARKS`).
 
+### Feature 13 — Class Routine Management
+
+Weekly class timetables per section (Feature 06) and academic year (Feature 05), built from the subjects the class takes that year (Feature 07) and the teachers assigned to them in the section (Feature 09). Separate from examination timetables (Feature 11).
+
+- **Routines** (`/routines`): one current routine (draft or published) per section; archived routines are kept as history. Created by choosing an academic year (active or upcoming — completed years are refused), a class and one of its sections, with the school's **working days** (any of Sunday–Saturday; days may have different numbers of periods). Statistics show active, published and draft routines, scheduled class periods, assigned teachers and sections still without a routine. Filters for year, class, section and status, search and paging.
+- **Periods:** a day, start and end time (`HH:MM`), optional period number and label, and either a **class period** — a subject of the class that year and the teacher actively assigned to that subject in the section (the form picks them; nobody else can be chosen), with an optional room — or a **break** (no subject, teacher or room), shown with a distinct striped style. Add one period at a time with a live review, or several in one table (repeat a row on every working day); bulk saves are all-or-nothing with errors shown on their rows.
+- **Conflict detection** (server-side, in one transaction under a per-year lock, and enforced again by PostgreSQL exclusion constraints): a section can't have two overlapping periods (class or break); a teacher can't teach overlapping periods in any current routine of the year; a room (compared ignoring case and spaces) can't host two overlapping periods. Periods overlap when `start < other end AND end > other start`, so 10:00–11:00 and 11:00–12:00 are fine. Messages name the clash, e.g. "Teacher is already assigned to another class at this time: … teaches Physics to Class 10 – Section B on Sunday, 10:30–11:30." A database trigger also refuses a teacher who isn't actively assigned to the subject in the section, and periods on a non-working day.
+- **Weekly timetable:** time slots in chronological order down the side, working days across, subject-coloured cards with teacher, time, room and period number, today highlighted; filter one day, switch to a by-day list on small screens, add a period from an empty cell, edit or delete from a card. Edits use optimistic versions, so simultaneous changes are refused rather than overwritten.
+- **Publication:** draft → published → archived. Publishing shows a validation summary and is refused while issues remain (no class periods, inactive subjects or teachers, teachers no longer assigned, conflicts, a completed year). Published routines can still be corrected — through the same checks, with a reason kept in the routine's history. Archiving (with an optional reason) locks the routine for good and frees its teachers and rooms; drafts are deleted instead, published routines never are.
+- **Copy** a routine to another section of the same or another academic year as a new draft: the server previews every period — subjects the target class doesn't take, teachers who aren't assigned there (the eligible teacher is suggested and must be confirmed), teacher and room clashes — and each must be resolved or left out. Rooms can be cleared, kept or set to the target section's room. Existing routines are never overwritten.
+- **Views:** teacher-wise schedules (`/routines/teachers`), the daily routine of any weekday across sections (`/routines/daily`), and for teachers their own published schedule with today's periods (`/my-routine`, read-only). The section and teacher pages link to them; the admin dashboard shows the current year's routine numbers.
+- **Printing:** a print layout (A4 landscape, no navigation) with the class, section, academic year, working days, the weekly grid with breaks, subject teachers and rooms; teacher schedules and the daily routine print too.
+- **Access:** reading routines (`routines:read`), managing them (`routines:manage`) and publishing/archiving (`routines:publish`) are administrator-only; teachers (`routines:view_own`) only see their own periods in published routines.
+
 ## Getting started
 
 ### 1. Database
@@ -476,6 +490,25 @@ Every `POST`, `PUT`, `PATCH` and `DELETE` request must include the header `X-Req
 | GET    | `/examinations/:id/students/:studentId/report-card` | Admin (`results:read`) | One student's report card |
 | GET    | `/examination-results/:id` | Admin (`results:read`) | An overall result with its subject results |
 | GET    | `/students/:id/examination-results` | Admin (`results:read`) | A student's result history |
+| GET    | `/routines` | Admin (`routines:read`) | Routines (`academic_year_id`, `class_id`, `section_id`, `status`, `search`, paging) |
+| GET    | `/routines/statistics` | Admin (`routines:read`) | Counts for a year (default: current) |
+| GET    | `/routines/daily` | Admin (`routines:read`) | Every period of a weekday (`day` 0–6 or a name, default today; `class_id`, `section_id`, `status`) |
+| GET    | `/routines/:id`, `/routines/:id/entries` | Admin (`routines:read`) | A routine with its periods, subjects (with assigned teachers) and check |
+| GET    | `/routines/:id/history` | Admin (`routines:read`) | Audit trail, with reasons |
+| GET    | `/routines/:id/publish-check` | Admin (`routines:publish`) | `{ ready, issues, warnings }` |
+| POST   | `/routines` | Admin (`routines:manage`) | Create a draft (`section_id`, optional `class_id`/`academic_year_id` to confirm, `name`, `working_days`) |
+| PUT    | `/routines/:id` | Admin (`routines:manage`) | Name and working days (`version`; `reason` once published) |
+| DELETE | `/routines/:id` | Admin (`routines:manage`) | Delete a draft |
+| POST   | `/routines/:id/entries` | Admin (`routines:manage`) | Add a period (`day_of_week`, `start_time`, `end_time`, `entry_type`, `subject_id`, `teacher_id`, `room_number`, `period_number`, `label`, `reason`) |
+| POST   | `/routines/:id/entries/bulk` | Admin (`routines:manage`) | Add several periods in one transaction (`entries[]`) |
+| PUT    | `/routine-entries/:id` | Admin (`routines:manage`) | Change a period (`version`) |
+| DELETE | `/routine-entries/:id` | Admin (`routines:manage`) | Remove a period (`?reason=` once published) |
+| POST   | `/routines/:id/copy` | Admin (`routines:manage`) | Copy to another section as a draft (`target_section_id`, `teachers`, `exclude_entry_ids`, `rooms`, `dry_run`) |
+| POST   | `/routines/:id/publish` | Admin (`routines:publish`) | Publish a draft that passes the check |
+| PATCH  | `/routines/:id/archive` | Admin (`routines:publish`) | Archive a published routine (optional `reason`) |
+| GET    | `/sections/:id/routine` | Admin (`routines:read`) | A section's current routine |
+| GET    | `/teachers/:id/routine` | Admin (`routines:read`) | A teacher's periods (`academic_year_id`, `status`) |
+| GET    | `/my-routine` | Teacher (`routines:view_own`) | The signed-in teacher's published periods |
 
 ## Project structure
 

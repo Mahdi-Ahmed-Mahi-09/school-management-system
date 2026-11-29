@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { History, Info, PencilLine, Power, PowerOff, Rows3, SearchX, Trash2 } from 'lucide-react'
+import { History, Info, PencilLine, Power, PowerOff, Rows3, SearchX, Table2, Trash2 } from 'lucide-react'
 import { getErrorMessage } from '../../api/client'
 import { sectionsApi } from '../../api/services'
 import { CurrentYearPill } from '../../components/academic-years/CurrentYearPill'
@@ -106,6 +106,12 @@ export default function SectionDetailPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            {can(PERMISSIONS.ROUTINES_READ) && (
+              <Link to={`/routines?year=${s.academic_year.id}&class=${s.class.id}&section=${s.id}`} className={buttonClasses('secondary')}>
+                <Table2 className="size-4" aria-hidden="true" />
+                Routine
+              </Link>
+            )}
             {can(PERMISSIONS.SECTIONS_UPDATE) && (
               <>
                 <Button variant="secondary" icon={PencilLine} onClick={() => setEditing(true)}>

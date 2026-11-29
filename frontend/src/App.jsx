@@ -44,6 +44,12 @@ const MarksHomePage = lazy(() => import('./pages/results/MarksHomePage'))
 const MarksReviewPage = lazy(() => import('./pages/results/MarksReviewPage'))
 const ReportCardPage = lazy(() => import('./pages/results/ReportCardPage'))
 const ResultsDashboardPage = lazy(() => import('./pages/results/ResultsDashboardPage'))
+const DailyRoutinePage = lazy(() => import('./pages/routines/DailyRoutinePage'))
+const MyRoutinePage = lazy(() => import('./pages/routines/MyRoutinePage'))
+const RoutineDetailPage = lazy(() => import('./pages/routines/RoutineDetailPage'))
+const RoutinePrintPage = lazy(() => import('./pages/routines/RoutinePrintPage'))
+const RoutinesPage = lazy(() => import('./pages/routines/RoutinesPage'))
+const TeacherSchedulesPage = lazy(() => import('./pages/routines/TeacherSchedulesPage'))
 const ClassSubjectsPage = lazy(() => import('./pages/subjects/ClassSubjectsPage'))
 const SubjectDetailPage = lazy(() => import('./pages/subjects/SubjectDetailPage'))
 const SubjectsPage = lazy(() => import('./pages/subjects/SubjectsPage'))
@@ -179,6 +185,16 @@ export default function App() {
                   <Route element={<RequireAccess permission={PERMISSIONS.TEACHERS_UPDATE} />}>
                     <Route path="teachers/:id/edit" element={<TeacherFormPage />} />
                   </Route>
+                </Route>
+                <Route element={<RequireAccess permission={PERMISSIONS.ROUTINES_READ} roles={['admin']} />}>
+                  <Route path="routines" element={<RoutinesPage />} />
+                  <Route path="routines/teachers" element={<TeacherSchedulesPage />} />
+                  <Route path="routines/daily" element={<DailyRoutinePage />} />
+                  <Route path="routines/:id" element={<RoutineDetailPage />} />
+                  <Route path="routines/:id/print" element={<RoutinePrintPage />} />
+                </Route>
+                <Route element={<RequireAccess permission={PERMISSIONS.ROUTINES_VIEW_OWN} roles={['teacher']} />}>
+                  <Route path="my-routine" element={<MyRoutinePage />} />
                 </Route>
                 <Route path="forbidden" element={<ForbiddenPage />} />
                 <Route path="*" element={<NotFoundPage />} />
