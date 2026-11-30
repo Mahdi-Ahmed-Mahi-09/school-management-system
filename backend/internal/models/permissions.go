@@ -112,6 +112,17 @@ const (
 	PermFeesRead    Permission = "fees:read"
 	PermFeesManage  Permission = "fees:manage"
 	PermFeesPublish Permission = "fees:publish"
+
+	// Payments and finance (administrators only). Invoice covers generating
+	// and cancelling invoices; collect covers recording, verifying, clearing
+	// and bouncing payments; adjust covers discounts, refunds and reversals.
+	PermFinanceRead     Permission = "finance:read"
+	PermFinanceInvoice  Permission = "finance:invoice"
+	PermFinanceCollect  Permission = "finance:collect"
+	PermFinanceAdjust   Permission = "finance:adjust"
+	PermFinanceExpense  Permission = "finance:expense"
+	PermFinanceAccounts Permission = "finance:accounts"
+	PermFinanceExport   Permission = "finance:export"
 )
 
 // selfService permissions are granted to every authenticated role.
@@ -181,6 +192,13 @@ var userAdministration = []Permission{
 	PermFeesRead,
 	PermFeesManage,
 	PermFeesPublish,
+	PermFinanceRead,
+	PermFinanceInvoice,
+	PermFinanceCollect,
+	PermFinanceAdjust,
+	PermFinanceExpense,
+	PermFinanceAccounts,
+	PermFinanceExport,
 }
 
 // teaching permissions let teachers take attendance for their own sections.

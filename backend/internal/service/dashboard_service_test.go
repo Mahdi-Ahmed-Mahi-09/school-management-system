@@ -98,13 +98,17 @@ func TestAdminDashboardUsesRealCountsAndMarksMissingModules(t *testing.T) {
 		module  *models.ModuleInfo
 		hasData bool
 	}{
-		"fees":           {d.Fees.Status, d.Fees.Module, d.Fees.Data != nil},
 		"recent_notices": {d.RecentNotices.Status, d.RecentNotices.Module, d.RecentNotices.Data != nil},
 	}
 	for name, c := range checks {
 		if c.status != models.SectionUnavailable || c.module == nil || c.module.Name == "" || c.hasData {
 			t.Errorf("%s should be unavailable with a module and no data: %+v", name, c)
 		}
+	}
+
+	// Fees exist since Feature 15: real (here zero) collections and dues, one month per growth month.
+	if f := d.Fees; f.Status != models.SectionAvailable || f.Module != nil || f.Data == nil || f.Data.Outstanding != "0.00" || len(f.Data.Monthly) != 6 {
+		t.Errorf("fees = %+v", f)
 	}
 
 	// Attendance exists since Feature 10: today's counts, dated today.
@@ -142,7 +146,7 @@ func TestAdminDashboardUsesRealCountsAndMarksMissingModules(t *testing.T) {
 	wantAvailable := map[string]bool{
 		models.ModuleUsers.Key: true, models.ModuleAcademicYears.Key: true, models.ModuleAcademic.Key: true,
 		models.ModuleSubjects.Key: true, models.ModuleStudents.Key: true, models.ModuleTeachers.Key: true,
-		models.ModuleEnrollment.Key: true, models.ModuleAttendance.Key: true, models.ModuleExams.Key: true,
+		models.ModuleEnrollment.Key: true, models.ModuleAttendance.Key: true, models.ModuleExams.Key: true, models.ModuleFees.Key: true,
 	}
 	for _, m := range d.Modules {
 		if m.Available != wantAvailable[m.Key] {

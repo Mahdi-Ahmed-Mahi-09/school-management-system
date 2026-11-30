@@ -42,6 +42,7 @@ type Deps struct {
 	Results             *service.ResultService
 	Routines            *service.RoutineService
 	Fees                *service.FeeService
+	Finance             *service.FinanceService
 	Cookie              handler.CookieConfig
 	AllowedOrigins      []string
 	LoginRateLimit      int
@@ -85,6 +86,7 @@ func New(d Deps) *gin.Engine {
 	examH := handler.NewExaminationHandler(d.Examinations)
 	routineH := handler.NewRoutineHandler(d.Routines)
 	feeH := handler.NewFeeHandler(d.Fees)
+	finH := handler.NewFinanceHandler(d.Finance)
 	resultH := handler.NewResultHandler(d.Results)
 	loginLimiter := middleware.NewRateLimiter(d.LoginRateLimit, d.LoginRateWindow)
 
@@ -413,6 +415,73 @@ func New(d Deps) *gin.Engine {
 	feeItems.DELETE("/:id/installments", middleware.RequirePermission(models.PermFeesManage), feeH.ClearInstallments)
 
 	enrollments.GET("/:id/fee-structure", middleware.RequirePermission(models.PermFeesRead), feeH.EnrollmentFee)
+
+	// Payments and finance: admin role AND the specific permission. Payments
+	// are recorded manually; there is no payment gateway.
+	rd, inv, col, adj := middleware.RequirePermission(models.PermFinanceRead), middleware.RequirePermission(models.PermFinanceInvoice),
+		middleware.RequirePermission(models.PermFinanceCollect), middleware.RequirePermission(models.PermFinanceAdjust)
+	exp, accs := middleware.RequirePermission(models.PermFinanceExpense), middleware.RequirePermission(models.PermFinanceAccounts)
+	finance := protected.Group("/finance", middleware.RequireRoles(models.RoleAdmin))
+	finance.GET("/dashboard", rd, finH.Dashboard)
+	finance.GET("/transactions", rd, finH.Transactions)
+	finance.GET("/cashbook", rd, finH.Report("cashbook"))
+	finance.GET("/reports/daily-collection", rd, finH.Report("daily"))
+	finance.GET("/reports/monthly-collection", rd, finH.Report("monthly"))
+	finance.GET("/reports/class-wise", rd, finH.Report("class"))
+	finance.GET("/reports/student-wise", rd, finH.Report("student"))
+	finance.GET("/reports/category-wise", rd, finH.Report("category"))
+	finance.GET("/reports/expenses", rd, finH.Report("expenses"))
+	finance.GET("/reports/income-expense", rd, finH.Report("income"))
+	finance.GET("/reports/export", middleware.RequirePermission(models.PermFinanceExport), finH.Export)
+
+	invoices := protected.Group("/invoices", middleware.RequireRoles(models.RoleAdmin))
+	invoices.GET("", rd, finH.Invoices)
+	invoices.GET("/:id", rd, finH.Invoice)
+	invoices.GET("/:id/items", rd, finH.InvoiceItems)
+	invoices.GET("/:id/discounts", rd, finH.Discounts)
+	invoices.POST("", inv, finH.GenerateInvoice)
+	invoices.POST("/bulk", inv, finH.GenerateInvoices)
+	invoices.PATCH("/:id/cancel", inv, finH.CancelInvoice)
+	invoices.POST("/:id/discounts", adj, finH.ApplyDiscount)
+	protected.POST("/discounts/:id/reverse", middleware.RequireRoles(models.RoleAdmin), adj, finH.ReverseDiscount)
+
+	payments := protected.Group("/payments", middleware.RequireRoles(models.RoleAdmin))
+	payments.GET("", rd, finH.Payments)
+	payments.GET("/:id", rd, finH.Payment)
+	payments.GET("/:id/receipt", rd, finH.Receipt)
+	payments.POST("", col, finH.RecordPayment)
+	payments.POST("/:id/verify", col, finH.VerifyPayment)
+	payments.POST("/:id/clear", col, finH.ClearCheque)
+	payments.POST("/:id/bounce", col, finH.BounceCheque)
+	payments.POST("/:id/reverse", adj, finH.ReversePayment)
+	payments.POST("/:id/refunds", adj, finH.RefundPayment)
+	protected.GET("/receipts/:id", middleware.RequireRoles(models.RoleAdmin), rd, finH.Receipt)
+	protected.GET("/refunds", middleware.RequireRoles(models.RoleAdmin), rd, finH.Refunds)
+
+	students.GET("/:id/fee-summary", rd, finH.StudentFeeSummary)
+	students.GET("/:id/fee-ledger", rd, finH.StudentLedger)
+	dues := protected.Group("/dues", middleware.RequireRoles(models.RoleAdmin))
+	dues.GET("", rd, finH.Dues)
+	dues.GET("/summary", rd, finH.DueSummary)
+
+	accounts := protected.Group("/financial-accounts", middleware.RequireRoles(models.RoleAdmin))
+	accounts.GET("", rd, finH.Accounts)
+	accounts.POST("", accs, finH.CreateAccount)
+	accounts.PUT("/:id", accs, finH.UpdateAccount)
+	accounts.PATCH("/:id/status", accs, finH.SetAccountStatus)
+
+	expenseCats := protected.Group("/expense-categories", middleware.RequireRoles(models.RoleAdmin))
+	expenseCats.GET("", rd, finH.ExpenseCategories)
+	expenseCats.POST("", exp, finH.CreateExpenseCategory)
+	expenseCats.PUT("/:id", exp, finH.UpdateExpenseCategory)
+	expenses := protected.Group("/expenses", middleware.RequireRoles(models.RoleAdmin))
+	expenses.GET("", rd, finH.Expenses)
+	expenses.GET("/:id", rd, finH.Expense)
+	expenses.POST("", exp, finH.CreateExpense)
+	expenses.PUT("/:id", exp, finH.UpdateExpense)
+	expenses.POST("/:id/record", exp, finH.RecordExpense)
+	expenses.POST("/:id/reverse", exp, finH.ReverseExpense)
+	expenses.DELETE("/:id", exp, finH.DeleteExpense)
 
 	// A teacher's own teaching schedule, from published routines only.
 	protected.GET("/my-routine", middleware.RequireRoles(models.RoleAdmin, models.RoleTeacher),

@@ -57,6 +57,10 @@ type DashboardSnapshot struct {
 	// Published examinations of the current year, the next ones to finish and
 	// the most recently created ones (Feature 11).
 	Exams models.ExamSummary
+
+	// Net fee collection per month and outstanding dues (Feature 15); nil
+	// means no finance data source, reported as zero.
+	Fees *models.FeeSummary
 }
 
 // DashboardRepository reads aggregated dashboard data.

@@ -46,6 +46,21 @@ const ReportCardPage = lazy(() => import('./pages/results/ReportCardPage'))
 const ResultsDashboardPage = lazy(() => import('./pages/results/ResultsDashboardPage'))
 const DailyRoutinePage = lazy(() => import('./pages/routines/DailyRoutinePage'))
 const FeeCategoriesPage = lazy(() => import('./pages/fees/FeeCategoriesPage'))
+const FinanceDashboardPage = lazy(() => import('./pages/finance/FinanceDashboardPage'))
+const InvoicesPage = lazy(() => import('./pages/finance/InvoicesPage'))
+const GenerateInvoicesPage = lazy(() => import('./pages/finance/GenerateInvoicesPage'))
+const InvoiceDetailPage = lazy(() => import('./pages/finance/InvoiceDetailPage'))
+const InvoicePrintPage = lazy(() => import('./pages/finance/InvoicePrintPage'))
+const CollectPaymentPage = lazy(() => import('./pages/finance/CollectPaymentPage'))
+const PaymentsPage = lazy(() => import('./pages/finance/PaymentsPage'))
+const PaymentDetailPage = lazy(() => import('./pages/finance/PaymentDetailPage'))
+const ReceiptPrintPage = lazy(() => import('./pages/finance/ReceiptPrintPage'))
+const StudentLedgerPage = lazy(() => import('./pages/finance/StudentLedgerPage'))
+const DuesPage = lazy(() => import('./pages/finance/DuesPage'))
+const AccountsPage = lazy(() => import('./pages/finance/AccountsPage'))
+const ExpensesPage = lazy(() => import('./pages/finance/ExpensesPage'))
+const CashbookPage = lazy(() => import('./pages/finance/CashbookPage'))
+const FinanceReportsPage = lazy(() => import('./pages/finance/FinanceReportsPage'))
 const FeeStructureDetailPage = lazy(() => import('./pages/fees/FeeStructureDetailPage'))
 const FeeStructureFormPage = lazy(() => import('./pages/fees/FeeStructureFormPage'))
 const FeeStructurePrintPage = lazy(() => import('./pages/fees/FeeStructurePrintPage'))
@@ -198,6 +213,28 @@ export default function App() {
                   <Route path="fees/structures/:id/print" element={<FeeStructurePrintPage />} />
                   <Route element={<RequireAccess permission={PERMISSIONS.FEES_MANAGE} />}>
                     <Route path="fees/structures/new" element={<FeeStructureFormPage />} />
+                  </Route>
+                </Route>
+                <Route element={<RequireAccess permission={PERMISSIONS.FINANCE_READ} roles={['admin']} />}>
+                  <Route path="finance" element={<FinanceDashboardPage />} />
+                  <Route path="finance/invoices" element={<InvoicesPage />} />
+                  <Route path="finance/invoices/:id" element={<InvoiceDetailPage />} />
+                  <Route path="finance/invoices/:id/print" element={<InvoicePrintPage />} />
+                  <Route path="finance/payments" element={<PaymentsPage />} />
+                  <Route path="finance/payments/:id" element={<PaymentDetailPage />} />
+                  <Route path="finance/payments/:id/receipt" element={<ReceiptPrintPage />} />
+                  <Route path="finance/ledger" element={<StudentLedgerPage />} />
+                  <Route path="finance/ledger/:id" element={<StudentLedgerPage />} />
+                  <Route path="finance/dues" element={<DuesPage />} />
+                  <Route path="finance/accounts" element={<AccountsPage />} />
+                  <Route path="finance/expenses" element={<ExpensesPage />} />
+                  <Route path="finance/cashbook" element={<CashbookPage />} />
+                  <Route path="finance/reports" element={<FinanceReportsPage />} />
+                  <Route element={<RequireAccess permission={PERMISSIONS.FINANCE_INVOICE} />}>
+                    <Route path="finance/invoices/generate" element={<GenerateInvoicesPage />} />
+                  </Route>
+                  <Route element={<RequireAccess permission={PERMISSIONS.FINANCE_COLLECT} />}>
+                    <Route path="finance/collect" element={<CollectPaymentPage />} />
                   </Route>
                 </Route>
                 <Route element={<RequireAccess permission={PERMISSIONS.ROUTINES_READ} roles={['admin']} />}>

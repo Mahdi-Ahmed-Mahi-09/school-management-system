@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Award, BarChart3, CalendarDays, Clock3, ReceiptText, Table2, Tags, UsersRound, NotebookPen, CalendarClock, FilePenLine, BookOpen, BookUser, CalendarCheck2, CalendarRange, ClipboardCheck, ClipboardList, History, Sparkles, ChevronsUpDown, ListChecks, GraduationCap, LayoutGrid, Rows3, KeyRound, Presentation, LayoutDashboard, LogOut, Menu as MenuIcon, UserRound, Users, X } from 'lucide-react'
+import { AlarmClock, BookOpenText, BookText, FileText, HandCoins, Landmark, LineChart, PieChart, Receipt, Wallet, Award, BarChart3, CalendarDays, Clock3, ReceiptText, Table2, Tags, UsersRound, NotebookPen, CalendarClock, FilePenLine, BookOpen, BookUser, CalendarCheck2, CalendarRange, ClipboardCheck, ClipboardList, History, Sparkles, ChevronsUpDown, ListChecks, GraduationCap, LayoutGrid, Rows3, KeyRound, Presentation, LayoutDashboard, LogOut, Menu as MenuIcon, UserRound, Users, X } from 'lucide-react'
 import { Wordmark } from '../components/brand/Logo'
 import { Alert, Avatar } from '../components/ui/Display'
 import { Menu } from '../components/ui/Menu'
@@ -65,6 +65,21 @@ const NAV_SECTIONS = [
     items: [
       { to: '/fees', label: 'Fee structures', icon: ReceiptText, permission: PERMISSIONS.FEES_READ, end: true },
       { to: '/fees/categories', label: 'Fee categories', icon: Tags, permission: PERMISSIONS.FEES_READ },
+    ],
+  },
+  {
+    label: 'Finance',
+    items: [
+      { to: '/finance', label: 'Finance overview', icon: PieChart, permission: PERMISSIONS.FINANCE_READ, end: true },
+      { to: '/finance/collect', label: 'Collect payment', icon: HandCoins, permission: PERMISSIONS.FINANCE_COLLECT },
+      { to: '/finance/invoices', label: 'Invoices', icon: FileText, permission: PERMISSIONS.FINANCE_READ },
+      { to: '/finance/payments', label: 'Payments', icon: Wallet, permission: PERMISSIONS.FINANCE_READ },
+      { to: '/finance/dues', label: 'Dues', icon: AlarmClock, permission: PERMISSIONS.FINANCE_READ },
+      { to: '/finance/ledger', label: 'Student ledger', icon: BookText, permission: PERMISSIONS.FINANCE_READ },
+      { to: '/finance/expenses', label: 'Expenses', icon: Receipt, permission: PERMISSIONS.FINANCE_READ },
+      { to: '/finance/accounts', label: 'Accounts', icon: Landmark, permission: PERMISSIONS.FINANCE_READ },
+      { to: '/finance/cashbook', label: 'Cashbook', icon: BookOpenText, permission: PERMISSIONS.FINANCE_READ },
+      { to: '/finance/reports', label: 'Financial reports', icon: LineChart, permission: PERMISSIONS.FINANCE_READ },
     ],
   },
   {

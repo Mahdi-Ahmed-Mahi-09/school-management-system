@@ -115,6 +115,13 @@ export const PERMISSIONS = {
   FEES_READ: 'fees:read',
   FEES_MANAGE: 'fees:manage',
   FEES_PUBLISH: 'fees:publish',
+  FINANCE_READ: 'finance:read',
+  FINANCE_INVOICE: 'finance:invoice',
+  FINANCE_COLLECT: 'finance:collect',
+  FINANCE_ADJUST: 'finance:adjust',
+  FINANCE_EXPENSE: 'finance:expense',
+  FINANCE_ACCOUNTS: 'finance:accounts',
+  FINANCE_EXPORT: 'finance:export',
 }
 
 export const PERMISSION_LABELS = {
@@ -174,4 +181,11 @@ export const PERMISSION_LABELS = {
   'fees:read': 'View fee categories and fee structures',
   'fees:manage': 'Create and edit fee categories, fee structures and installment plans',
   'fees:publish': 'Publish, archive and revise fee structures',
+  'finance:read': 'View invoices, payments, dues, ledgers and financial reports',
+  'finance:invoice': 'Generate and cancel invoices',
+  'finance:collect': 'Record, verify, clear and bounce payments',
+  'finance:adjust': 'Apply discounts and waivers, refund and reverse payments',
+  'finance:expense': 'Record and reverse expenses',
+  'finance:accounts': 'Manage financial accounts and expense categories',
+  'finance:export': 'Export financial reports as CSV',
 }

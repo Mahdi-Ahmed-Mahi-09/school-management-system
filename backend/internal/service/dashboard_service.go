@@ -27,7 +27,7 @@ var implementedModules = map[string]bool{
 	models.ModuleStudents.Key:      true, // Feature 03
 	models.ModuleTeachers.Key:      true, // Feature 04
 	models.ModuleAttendance.Key:    true, // Feature 10
-	models.ModuleFees.Key:          false,
+	models.ModuleFees.Key:          true, // Feature 14 (structures) and 15 (payments)
 	models.ModuleExams.Key:         true, // Feature 11
 	models.ModuleNotices.Key:       false,
 }
@@ -87,8 +87,9 @@ func (s *DashboardService) AdminDashboard(ctx context.Context) (*models.AdminDas
 	now := s.now()
 	y, m, day := now.In(s.loc).Date()
 	today := time.Date(y, m, day, 0, 0, 0, 0, time.UTC)
+	months := monthStarts(now, s.loc, dashboardGrowthMonths)
 	snap, err := s.repo.AdminSnapshot(ctx, repository.DashboardQuery{
-		MonthStarts:    monthStarts(now, s.loc, dashboardGrowthMonths),
+		MonthStarts:    months,
 		Timezone:       s.loc.String(),
 		ActivityLimit:  dashboardActivityLimit,
 		AdmissionLimit: dashboardAdmissionLimit,
@@ -133,8 +134,9 @@ func (s *DashboardService) AdminDashboard(ctx context.Context) (*models.AdminDas
 		// Today's attendance in the current academic year (Feature 10).
 		Attendance: models.Available(attendanceToday(snap.Attendance, today)),
 		// Examinations and published timetables (Feature 11).
-		Examinations:     models.Available(examSummary(snap.Exams)),
-		Fees:             models.Unavailable[models.FeeSummary](models.ModuleFees),
+		Examinations: models.Available(examSummary(snap.Exams)),
+		// Net collections (payments less refunds) and dues from the finance ledger (Feature 15).
+		Fees:             models.Available(feeSummary(snap.Fees, months)),
 		RecentAdmissions: models.Available(snap.RecentAdmissions),
 		RecentNotices:    models.Unavailable[[]models.Notice](models.ModuleNotices),
 		RecentActivity:   models.Available(snap.RecentActivity),
@@ -170,4 +172,16 @@ func examSummary(e models.ExamSummary) models.ExamSummary {
 		e.Recent = []models.ExamItem{}
 	}
 	return e
+}
+
+// feeSummary fills a zero summary when there is no finance data source.
+func feeSummary(f *models.FeeSummary, months []time.Time) models.FeeSummary {
+	if f != nil {
+		return *f
+	}
+	out := models.FeeSummary{Currency: "BDT", CollectedThisMonth: "0.00", Outstanding: "0.00", Monthly: []models.MonthAmount{}}
+	for _, m := range months {
+		out.Monthly = append(out.Monthly, models.MonthAmount{Month: m.Format("2006-01"), Amount: "0.00"})
+	}
+	return out
 }

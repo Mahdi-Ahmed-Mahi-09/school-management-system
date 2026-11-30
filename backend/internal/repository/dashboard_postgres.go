@@ -178,6 +178,12 @@ func (r *PostgresDashboardRepository) AdminSnapshot(ctx context.Context, q Dashb
 	if err != nil {
 		return nil, err
 	}
+	// Fee collection and dues from the finance ledger (Feature 15).
+	fees, err := (&PostgresFinanceRepository{db: r.db}).FeeSummary(ctx, q.Today, len(q.MonthStarts))
+	if err != nil {
+		return nil, err
+	}
+	snap.Fees = fees
 	return snap, nil
 }
 

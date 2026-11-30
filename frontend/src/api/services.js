@@ -368,3 +368,71 @@ export const feeStructuresApi = {
   archive: (id, reason) => api.post(`/fee-structures/${id}/archive`, { reason }).then(unwrap),
   revise: (id) => api.post(`/fee-structures/${id}/revisions`).then(unwrap),
 }
+
+const page = (key) => (res) => ({ [key]: res.data.data, meta: res.data.meta })
+
+/**
+ * Payments and financial management (Feature 15). Money travels as decimal
+ * strings ("1500.50"); every balance, status and number is computed by the
+ * server. Payments are recorded manually — no online gateway is involved.
+ */
+export const financeApi = {
+  dashboard: () => api.get('/finance/dashboard').then(unwrap),
+  transactions: (params, { signal } = {}) => api.get('/finance/transactions', { params, signal }).then(page('transactions')),
+  cashbook: (params) => api.get('/finance/cashbook', { params }).then(unwrap),
+  /** kind: daily-collection, monthly-collection, class-wise, student-wise, category-wise, expenses, income-expense. */
+  report: (kind, params) => api.get(`/finance/reports/${kind}`, { params }).then(unwrap),
+  export: (params) => api.get('/finance/reports/export', { params, responseType: 'blob', timeout: 60000 }),
+
+  /** Resolves to `{ invoices, meta, stats }`. */
+  invoices: (params, { signal } = {}) =>
+    api.get('/invoices', { params, signal }).then((res) => ({ invoices: res.data.data, meta: res.data.meta, stats: res.data.stats })),
+  /** The invoice with `items`, `discounts` and `payments`. */
+  invoice: (id) => api.get(`/invoices/${id}`).then(unwrap),
+  /** One student's invoice; `dry_run` previews. */
+  generateInvoice: (payload) => api.post('/invoices', payload).then(unwrap),
+  /** A class or section; `dry_run` previews without creating anything. */
+  generateInvoices: (payload) => api.post('/invoices/bulk', payload).then(unwrap),
+  cancelInvoice: (id, reason) => api.patch(`/invoices/${id}/cancel`, { reason }).then(unwrap),
+  applyDiscount: (id, payload) => api.post(`/invoices/${id}/discounts`, payload).then(unwrap),
+  reverseDiscount: (discountId, reason) => api.post(`/discounts/${discountId}/reverse`, { reason }).then(unwrap),
+
+  /** Resolves to `{ payments, meta }`. */
+  payments: (params, { signal } = {}) => api.get('/payments', { params, signal }).then(page('payments')),
+  payment: (id) => api.get(`/payments/${id}`).then(unwrap),
+  /** Resubmitting the same `idempotency_key` returns the first payment with `duplicate: true`. */
+  recordPayment: (payload) => api.post('/payments', payload).then(unwrap),
+  verifyPayment: (id) => api.post(`/payments/${id}/verify`).then(unwrap),
+  clearCheque: (id) => api.post(`/payments/${id}/clear`).then(unwrap),
+  bounceCheque: (id, reason) => api.post(`/payments/${id}/bounce`, { reason }).then(unwrap),
+  reversePayment: (id, reason) => api.post(`/payments/${id}/reverse`, { reason }).then(unwrap),
+  refundPayment: (id, payload) => api.post(`/payments/${id}/refunds`, payload).then(unwrap),
+  receipt: (paymentId) => api.get(`/payments/${paymentId}/receipt`).then(unwrap),
+  /** By receipt number (or payment id). */
+  receiptByNumber: (number) => api.get(`/receipts/${encodeURIComponent(number)}`).then(unwrap),
+  refunds: (params, { signal } = {}) => api.get('/refunds', { params, signal }).then(page('refunds')),
+
+  studentSummary: (studentId) => api.get(`/students/${studentId}/fee-summary`).then(unwrap),
+  studentLedger: (studentId, params) => api.get(`/students/${studentId}/fee-ledger`, { params }).then(unwrap),
+  /** Resolves to `{ dues, meta, summary }`. */
+  dues: (params, { signal } = {}) =>
+    api.get('/dues', { params, signal }).then((res) => ({ dues: res.data.data, meta: res.data.meta, summary: res.data.summary })),
+
+  accounts: () => api.get('/financial-accounts').then(unwrap),
+  createAccount: (payload) => api.post('/financial-accounts', payload).then(unwrap),
+  updateAccount: (id, payload) => api.put(`/financial-accounts/${id}`, payload).then(unwrap),
+  setAccountStatus: (id, status) => api.patch(`/financial-accounts/${id}/status`, { status }).then(unwrap),
+
+  expenseCategories: () => api.get('/expense-categories').then(unwrap),
+  createExpenseCategory: (payload) => api.post('/expense-categories', payload).then(unwrap),
+  updateExpenseCategory: (id, payload) => api.put(`/expense-categories/${id}`, payload).then(unwrap),
+  /** Resolves to `{ expenses, meta, total }`. */
+  expenses: (params, { signal } = {}) =>
+    api.get('/expenses', { params, signal }).then((res) => ({ expenses: res.data.data, meta: res.data.meta, total: res.data.total_amount })),
+  expense: (id) => api.get(`/expenses/${id}`).then(unwrap),
+  createExpense: (payload) => api.post('/expenses', payload).then(unwrap),
+  updateExpense: (id, payload) => api.put(`/expenses/${id}`, payload).then(unwrap),
+  recordExpense: (id) => api.post(`/expenses/${id}/record`).then(unwrap),
+  reverseExpense: (id, reason) => api.post(`/expenses/${id}/reverse`, { reason }).then(unwrap),
+  removeExpense: (id) => api.delete(`/expenses/${id}`).then(unwrap),
+}
