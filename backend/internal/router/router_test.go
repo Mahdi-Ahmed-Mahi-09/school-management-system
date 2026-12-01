@@ -76,7 +76,9 @@ func newTestServer(t *testing.T, loginLimit int) *testServer {
 		// Likewise for fee structures.
 		Fees: service.NewFeeService(nil, activity),
 		// Likewise for finance.
-		Finance:         service.NewFinanceService(nil, activity, time.UTC),
+		Finance: service.NewFinanceService(nil, activity, time.UTC),
+		// The guardian portal with a repository that holds no links.
+		Guardian:        service.NewGuardianService(noGuardianLinks{}, service.GuardianDeps{Students: studentSvc, Users: userSvc}, activity, time.UTC),
 		Cookie:          handler.CookieConfig{Name: cookieName},
 		AllowedOrigins:  []string{"http://localhost:5173"},
 		LoginRateLimit:  loginLimit,

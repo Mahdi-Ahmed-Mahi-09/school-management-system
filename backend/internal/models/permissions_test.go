@@ -32,6 +32,17 @@ func TestRolePermissions(t *testing.T) {
 			}
 		}
 	}
+	// Feature 16: only guardians use the portal; nobody else gets it by default.
+	for _, role := range Roles {
+		if role.Can(PermGuardianPortal) != (role == RoleGuardian) {
+			t.Errorf("%s: guardian:portal = %v", role, role.Can(PermGuardianPortal))
+		}
+	}
+	for _, p := range []Permission{PermFinanceRead, PermFinanceCollect, PermResultsRead, PermAttendanceRead, PermStudentsRead, PermGuardianLinksManage} {
+		if RoleGuardian.Can(p) {
+			t.Errorf("guardian must not have %s", p)
+		}
+	}
 	if Role("superuser").Can(PermUsersRead) {
 		t.Error("unknown role must have no permissions")
 	}

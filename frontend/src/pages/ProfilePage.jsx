@@ -8,6 +8,7 @@ import { Button } from '../components/ui/Button'
 import { Alert, Avatar, Card, CardHeader, PageHeader, RoleBadge, StatusBadge } from '../components/ui/Display'
 import { Input, PasswordInput } from '../components/ui/Field'
 import { useToast } from '../components/ui/Toast'
+import { MyLinkedChildrenCard } from '../components/guardian/MyLinkedChildrenCard'
 import { useAuth } from '../hooks/useAuth'
 import { ROLE_META } from '../lib/roles'
 import { cn, formatDate, formatRelative } from '../lib/utils'
@@ -202,6 +203,7 @@ export default function ProfilePage() {
               ))}
             </dl>
           </Card>
+          {user.role === 'guardian' && <MyLinkedChildrenCard />}
         </div>
 
         <div className="min-w-0 space-y-6">
@@ -214,7 +216,7 @@ export default function ProfilePage() {
                 aria-selected={tab === id}
                 onClick={() => setParams(id === 'personal' ? {} : { tab: id }, { replace: true })}
                 className={cn(
-                  'flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition',
+                  'flex min-w-0 flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition',
                   tab === id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700',
                 )}
               >

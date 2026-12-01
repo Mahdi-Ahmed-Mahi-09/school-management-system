@@ -436,3 +436,48 @@ export const financeApi = {
   reverseExpense: (id, reason) => api.post(`/expenses/${id}/reverse`, { reason }).then(unwrap),
   removeExpense: (id) => api.delete(`/expenses/${id}`).then(unwrap),
 }
+
+/**
+ * Guardian portal (Feature 16). Read-only; the guardian is the signed-in
+ * user and every child route is checked against their active links.
+ */
+const child = (id, path = '') => `/guardian/children/${id}${path}`
+export const guardianApi = {
+  /** `{ guardian, children, today, notices }`. */
+  dashboard: () => api.get('/guardian/dashboard').then(unwrap),
+  children: () => api.get('/guardian/children').then(unwrap),
+  overview: (id) => api.get(child(id, '/overview')).then(unwrap),
+  profile: (id) => api.get(child(id, '/profile')).then(unwrap),
+  attendanceSummary: (id, params) => api.get(child(id, '/attendance/summary'), { params }).then(unwrap),
+  /** Resolves to `{ records, meta }`. */
+  attendance: (id, params, { signal } = {}) => api.get(child(id, '/attendance'), { params, signal }).then(page('records')),
+  /** Resolves to `{ exams, meta }`. */
+  examinations: (id, params) => api.get(child(id, '/examinations'), { params }).then(page('exams')),
+  timetable: (id, examId) => api.get(child(id, `/examinations/${examId}/timetable`)).then(unwrap),
+  results: (id, params) => api.get(child(id, '/results'), { params }).then(unwrap),
+  result: (id, resultId) => api.get(child(id, `/results/${resultId}`)).then(unwrap),
+  reportCard: (id, examId) => api.get(child(id, '/report-card'), { params: { examination_id: examId } }).then(unwrap),
+  routine: (id, params) => api.get(child(id, '/routine'), { params }).then(unwrap),
+  feeSummary: (id) => api.get(child(id, '/fee-summary')).then(unwrap),
+  /** Resolves to `{ invoices, meta, stats }`. */
+  invoices: (id, params) =>
+    api.get(child(id, '/invoices'), { params }).then((res) => ({ invoices: res.data.data, meta: res.data.meta, stats: res.data.stats })),
+  invoice: (id, invoiceId) => api.get(child(id, `/invoices/${invoiceId}`)).then(unwrap),
+  /** Resolves to `{ payments, meta }`. */
+  payments: (id, params) => api.get(child(id, '/payments'), { params }).then(page('payments')),
+  /** By payment id or receipt number. */
+  receipt: (id, receipt) => api.get(child(id, `/receipts/${encodeURIComponent(receipt)}`)).then(unwrap),
+  ledger: (id, params) => api.get(child(id, '/fee-ledger'), { params }).then(unwrap),
+  myProfile: () => api.get('/guardian/profile').then(unwrap),
+}
+
+/** Administrators: guardian–student links. */
+export const guardianLinksApi = {
+  /** Resolves to `{ links, meta }` (`guardian_user_id`, `student_id`, `status`, `search`). */
+  list: (params, { signal } = {}) => api.get('/admin/guardian-relationships', { params, signal }).then(page('links')),
+  get: (id) => api.get(`/admin/guardian-relationships/${id}`).then(unwrap),
+  /** `guardian_user_id`, `student_id`, `relationship`, `relationship_note`, `is_primary`, `verified`, `verification_note`. */
+  create: (payload) => api.post('/admin/guardian-relationships', payload).then(unwrap),
+  update: (id, payload) => api.patch(`/admin/guardian-relationships/${id}`, payload).then(unwrap),
+  deactivate: (id, reason) => api.patch(`/admin/guardian-relationships/${id}/status`, { status: 'inactive', reason }).then(unwrap),
+}

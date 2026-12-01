@@ -122,6 +122,9 @@ export const PERMISSIONS = {
   FINANCE_EXPENSE: 'finance:expense',
   FINANCE_ACCOUNTS: 'finance:accounts',
   FINANCE_EXPORT: 'finance:export',
+  GUARDIAN_PORTAL: 'guardian:portal',
+  GUARDIAN_LINKS_READ: 'guardian_links:read',
+  GUARDIAN_LINKS_MANAGE: 'guardian_links:manage',
 }
 
 export const PERMISSION_LABELS = {
@@ -188,4 +191,7 @@ export const PERMISSION_LABELS = {
   'finance:expense': 'Record and reverse expenses',
   'finance:accounts': 'Manage financial accounts and expense categories',
   'finance:export': 'Export financial reports as CSV',
+  'guardian:portal': "View your linked children's attendance, examinations, results, routine and fees",
+  'guardian_links:read': 'View which guardian accounts are linked to which students',
+  'guardian_links:manage': 'Link guardian accounts to students and remove links',
 }

@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { AlarmClock, BookOpenText, BookText, FileText, HandCoins, Landmark, LineChart, PieChart, Receipt, Wallet, Award, BarChart3, CalendarDays, Clock3, ReceiptText, Table2, Tags, UsersRound, NotebookPen, CalendarClock, FilePenLine, BookOpen, BookUser, CalendarCheck2, CalendarRange, ClipboardCheck, ClipboardList, History, Sparkles, ChevronsUpDown, ListChecks, GraduationCap, LayoutGrid, Rows3, KeyRound, Presentation, LayoutDashboard, LogOut, Menu as MenuIcon, UserRound, Users, X } from 'lucide-react'
+import { BellRing, HeartHandshake, AlarmClock, BookOpenText, BookText, FileText, HandCoins, Landmark, LineChart, PieChart, Receipt, Wallet, Award, BarChart3, CalendarDays, Clock3, ReceiptText, Table2, Tags, UsersRound, NotebookPen, CalendarClock, FilePenLine, BookOpen, BookUser, CalendarCheck2, CalendarRange, ClipboardCheck, ClipboardList, History, Sparkles, ChevronsUpDown, ListChecks, GraduationCap, LayoutGrid, Rows3, KeyRound, Presentation, LayoutDashboard, LogOut, Menu as MenuIcon, UserRound, Users, X } from 'lucide-react'
 import { Wordmark } from '../components/brand/Logo'
 import { Alert, Avatar } from '../components/ui/Display'
 import { Menu } from '../components/ui/Menu'
@@ -14,7 +14,8 @@ const NAV_SECTIONS = [
   {
     label: 'Overview',
     items: [
-      { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+      { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true, roles: ['admin', 'teacher', 'student'] },
+      { to: '/guardian', label: 'Home', icon: LayoutDashboard, end: true, roles: ['guardian'] },
       { to: '/profile', label: 'My profile', icon: UserRound, permission: PERMISSIONS.PROFILE_READ },
     ],
   },
@@ -83,8 +84,23 @@ const NAV_SECTIONS = [
     ],
   },
   {
+    label: 'My children',
+    items: [
+      { to: '/guardian/children', label: 'My children', icon: UsersRound, permission: PERMISSIONS.GUARDIAN_PORTAL, roles: ['guardian'] },
+      { to: '/guardian/attendance', label: 'Attendance', icon: CalendarCheck2, permission: PERMISSIONS.GUARDIAN_PORTAL, roles: ['guardian'] },
+      { to: '/guardian/exams', label: 'Examination schedule', icon: CalendarClock, permission: PERMISSIONS.GUARDIAN_PORTAL, roles: ['guardian'] },
+      { to: '/guardian/results', label: 'Results', icon: Award, permission: PERMISSIONS.GUARDIAN_PORTAL, roles: ['guardian'] },
+      { to: '/guardian/routine', label: 'Class routine', icon: Table2, permission: PERMISSIONS.GUARDIAN_PORTAL, roles: ['guardian'] },
+      { to: '/guardian/fees', label: 'Fees & payments', icon: Wallet, permission: PERMISSIONS.GUARDIAN_PORTAL, roles: ['guardian'] },
+      { to: '/guardian/notices', label: 'Notices', icon: BellRing, permission: PERMISSIONS.GUARDIAN_PORTAL, roles: ['guardian'] },
+    ],
+  },
+  {
     label: 'Administration',
-    items: [{ to: '/users', label: 'Users', icon: Users, permission: PERMISSIONS.USERS_READ }],
+    items: [
+      { to: '/users', label: 'Users', icon: Users, permission: PERMISSIONS.USERS_READ },
+      { to: '/guardian-links', label: 'Guardian links', icon: HeartHandshake, permission: PERMISSIONS.GUARDIAN_LINKS_READ, roles: ['admin'] },
+    ],
   },
 ]
 

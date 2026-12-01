@@ -700,3 +700,20 @@ func (s *AttendanceService) Export(ctx context.Context, actor *models.User, kind
 	}
 	return nil, apperror.Validation(map[string]string{"report": "Choose daily, monthly, class-wise, student or records."})
 }
+
+// StudentRecords lists one student's attendance records with the usual
+// filters, regardless of the caller's section scope. Used by the guardian
+// portal after the guardian's link to the student is verified.
+func (s *AttendanceService) StudentRecords(ctx context.Context, studentID uuid.UUID, in ListAttendanceInput) (*ListAttendanceResult, error) {
+	in.StudentID, in.ClassID, in.SectionID, in.Roll, in.Search = studentID.String(), "", "", "", ""
+	f, err := attendanceFilter(in)
+	if err != nil {
+		return nil, err
+	}
+	f.Scope = repository.AttendanceScope{All: true}
+	items, total, err := s.repo.List(ctx, f)
+	if err != nil {
+		return nil, apperror.Internal(err)
+	}
+	return &ListAttendanceResult{Records: items, Total: total, Page: f.Page, PageSize: f.PageSize}, nil
+}

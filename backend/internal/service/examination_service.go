@@ -1347,3 +1347,62 @@ func (s *ExaminationService) Timetable(ctx context.Context, actor *models.User, 
 	}
 	return &Timetable{Examination: x, Classes: classes}, nil
 }
+
+// ---- students (guardian portal) ----
+
+// StudentExams lists the examinations covering one of a student's classes
+// (class and academic year of their enrollments). Drafts are never shown.
+// Callers must have authorised access to the student first.
+func (s *ExaminationService) StudentExams(ctx context.Context, classYears []repository.ClassYear, in ListExamsInput) (*ListExamsResult, error) {
+	errs := validation.Errors{}
+	f := repository.ExamFilter{AcademicYearID: optionalID(errs, "academic_year_id", in.AcademicYearID), From: optionalDate(errs, "from", in.From),
+		To: optionalDate(errs, "to", in.To), ClassYears: classYears, ExcludeDrafts: true}
+	if in.Status != "" {
+		st, ok := models.ParseExamStatus(in.Status)
+		if !ok || st == models.ExamDraft {
+			errs.Add("status", "Choose published, completed or cancelled.")
+		}
+		f.Status = &st
+	}
+	if errs.Any() {
+		return nil, apperror.Validation(errs)
+	}
+	f.Page, f.PageSize = normalizePaging(in.Page, in.PageSize)
+	if len(classYears) == 0 {
+		return &ListExamsResult{Exams: []models.Examination{}, Page: f.Page, PageSize: f.PageSize}, nil
+	}
+	items, total, err := s.repo.List(ctx, f)
+	if err != nil {
+		return nil, apperror.Internal(err)
+	}
+	return &ListExamsResult{Exams: items, Total: total, Page: f.Page, PageSize: f.PageSize}, nil
+}
+
+// StudentTimetable is an examination's timetable limited to a student's
+// classes. Drafts and examinations of other classes are not found.
+func (s *ExaminationService) StudentTimetable(ctx context.Context, id uuid.UUID, classYears []repository.ClassYear) (*Timetable, error) {
+	x, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return nil, mapExamRepoError(err)
+	}
+	if x.Status == models.ExamDraft {
+		return nil, errExamNotFound
+	}
+	classes, err := s.repo.Classes(ctx, id, nil)
+	if err != nil {
+		return nil, mapExamRepoError(err)
+	}
+	kept := []models.ExamClass{}
+	for _, c := range classes {
+		for _, cy := range classYears {
+			if cy.ClassID == c.Class.ID && cy.YearID == x.AcademicYearID {
+				kept = append(kept, c)
+				break
+			}
+		}
+	}
+	if len(kept) == 0 {
+		return nil, errExamNotFound
+	}
+	return &Timetable{Examination: x, Classes: kept}, nil
+}

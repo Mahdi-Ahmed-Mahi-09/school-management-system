@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { ArrowUpRight, CalendarDays, NotebookPen, CalendarCheck2, CalendarClock, Check, ClipboardCheck, KeyRound, ShieldCheck, UserRound } from 'lucide-react'
 import { DashboardSkeleton } from '../components/dashboard/DashboardSkeleton'
 import { Card, CardHeader, PageHeader, RoleBadge, StatusBadge } from '../components/ui/Display'
@@ -123,6 +123,7 @@ function MemberDashboard() {
 
 export default function DashboardPage() {
   const { can } = useAuth()
+  if (can(PERMISSIONS.GUARDIAN_PORTAL)) return <Navigate to="/guardian" replace />
   if (can(PERMISSIONS.DASHBOARD_ADMIN)) {
     return (
       <Suspense fallback={<DashboardSkeleton />}>

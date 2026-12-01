@@ -74,6 +74,20 @@ const ClassSubjectsPage = lazy(() => import('./pages/subjects/ClassSubjectsPage'
 const SubjectDetailPage = lazy(() => import('./pages/subjects/SubjectDetailPage'))
 const SubjectsPage = lazy(() => import('./pages/subjects/SubjectsPage'))
 const UserDetailPage = lazy(() => import('./pages/admin/UserDetailPage'))
+const GuardianDashboardPage = lazy(() => import('./pages/guardian/GuardianDashboardPage'))
+const MyChildrenPage = lazy(() => import('./pages/guardian/MyChildrenPage'))
+const ChildProfilePage = lazy(() => import('./pages/guardian/ChildProfilePage'))
+const ChildAttendancePage = lazy(() => import('./pages/guardian/ChildAttendancePage'))
+const ChildExamsPage = lazy(() => import('./pages/guardian/ChildExamsPage'))
+const ChildResultsPage = lazy(() => import('./pages/guardian/ChildResultsPage'))
+const GuardianReportCardPage = lazy(() => import('./pages/guardian/GuardianReportCardPage'))
+const ChildRoutinePage = lazy(() => import('./pages/guardian/ChildRoutinePage'))
+const ChildFeesPage = lazy(() => import('./pages/guardian/ChildFeesPage'))
+const GuardianInvoicePage = lazy(() => import('./pages/guardian/GuardianInvoicePage'))
+const GuardianReceiptPage = lazy(() => import('./pages/guardian/GuardianReceiptPage'))
+const GuardianNoticesPage = lazy(() => import('./pages/guardian/GuardianNoticesPage'))
+const GuardianPortal = lazy(() => import('./components/guardian/GuardianPortal'))
+const GuardianLinksPage = lazy(() => import('./pages/admin/GuardianLinksPage'))
 const UsersPage = lazy(() => import('./pages/admin/UsersPage'))
 const StudentFormPage = lazy(() => import('./pages/students/StudentFormPage'))
 const StudentProfilePage = lazy(() => import('./pages/students/StudentProfilePage'))
@@ -246,6 +260,26 @@ export default function App() {
                 </Route>
                 <Route element={<RequireAccess permission={PERMISSIONS.ROUTINES_VIEW_OWN} roles={['teacher']} />}>
                   <Route path="my-routine" element={<MyRoutinePage />} />
+                </Route>
+                <Route element={<RequireAccess permission={PERMISSIONS.GUARDIAN_PORTAL} roles={['guardian']} />}>
+                  <Route path="guardian" element={<GuardianPortal />}>
+                    <Route index element={<GuardianDashboardPage />} />
+                    <Route path="children" element={<MyChildrenPage />} />
+                    <Route path="child" element={<ChildProfilePage />} />
+                    <Route path="attendance" element={<ChildAttendancePage />} />
+                    <Route path="exams" element={<ChildExamsPage />} />
+                    <Route path="results" element={<ChildResultsPage />} />
+                    <Route path="results/:resultId" element={<GuardianReportCardPage />} />
+                    <Route path="report-card/:examId" element={<GuardianReportCardPage />} />
+                    <Route path="routine" element={<ChildRoutinePage />} />
+                    <Route path="fees" element={<ChildFeesPage />} />
+                    <Route path="invoices/:invoiceId" element={<GuardianInvoicePage />} />
+                    <Route path="receipts/:receiptId" element={<GuardianReceiptPage />} />
+                    <Route path="notices" element={<GuardianNoticesPage />} />
+                  </Route>
+                </Route>
+                <Route element={<RequireAccess permission={PERMISSIONS.GUARDIAN_LINKS_READ} roles={['admin']} />}>
+                  <Route path="guardian-links" element={<GuardianLinksPage />} />
                 </Route>
                 <Route path="forbidden" element={<ForbiddenPage />} />
                 <Route path="*" element={<NotFoundPage />} />

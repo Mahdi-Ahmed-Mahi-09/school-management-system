@@ -43,6 +43,7 @@ type Deps struct {
 	Routines            *service.RoutineService
 	Fees                *service.FeeService
 	Finance             *service.FinanceService
+	Guardian            *service.GuardianService
 	Cookie              handler.CookieConfig
 	AllowedOrigins      []string
 	LoginRateLimit      int
@@ -87,6 +88,7 @@ func New(d Deps) *gin.Engine {
 	routineH := handler.NewRoutineHandler(d.Routines)
 	feeH := handler.NewFeeHandler(d.Fees)
 	finH := handler.NewFinanceHandler(d.Finance)
+	guardianH := handler.NewGuardianHandler(d.Guardian)
 	resultH := handler.NewResultHandler(d.Results)
 	loginLimiter := middleware.NewRateLimiter(d.LoginRateLimit, d.LoginRateWindow)
 
@@ -132,6 +134,42 @@ func New(d Deps) *gin.Engine {
 	// Admin dashboard: admin role AND the dashboard permission are both required.
 	admin := protected.Group("/admin", middleware.RequireRoles(models.RoleAdmin))
 	admin.GET("/dashboard", middleware.RequirePermission(models.PermDashboardAdmin), dashboardH.Admin)
+
+	// Guardian–student links (Feature 16): administrators only.
+	links := admin.Group("/guardian-relationships")
+	links.GET("", middleware.RequirePermission(models.PermGuardianLinksRead), guardianH.Links)
+	links.GET("/:id", middleware.RequirePermission(models.PermGuardianLinksRead), guardianH.Link)
+	links.POST("", middleware.RequirePermission(models.PermGuardianLinksManage), guardianH.CreateLink)
+	links.PATCH("/:id", middleware.RequirePermission(models.PermGuardianLinksManage), guardianH.UpdateLink)
+	links.PATCH("/:id/status", middleware.RequirePermission(models.PermGuardianLinksManage), guardianH.SetLinkStatus)
+
+	// Guardian portal (Feature 16): guardian role AND the portal permission.
+	// Read-only; every child route checks the guardian's active link.
+	guardian := protected.Group("/guardian", middleware.RequireRoles(models.RoleGuardian), middleware.RequirePermission(models.PermGuardianPortal))
+	guardian.GET("/dashboard", guardianH.Dashboard)
+	guardian.GET("/profile", guardianH.Profile)
+	guardian.PUT("/profile", guardianH.UpdateProfile)
+	guardian.GET("/children", guardianH.Children)
+	child := guardian.Group("/children/:studentId")
+	child.GET("", guardianH.Child)
+	child.GET("/profile", guardianH.Child)
+	child.GET("/overview", guardianH.Overview)
+	child.GET("/photo", guardianH.Photo)
+	child.GET("/attendance", guardianH.Attendance)
+	child.GET("/attendance/summary", guardianH.AttendanceSummary)
+	child.GET("/examinations", guardianH.Examinations)
+	child.GET("/examinations/:examinationId/timetable", guardianH.Timetable)
+	child.GET("/results", guardianH.Results)
+	child.GET("/results/:resultId", guardianH.Result)
+	child.GET("/report-card", guardianH.ReportCard)
+	child.GET("/routine", guardianH.Routine)
+	child.GET("/routine/daily", guardianH.DailyRoutine)
+	child.GET("/fee-summary", guardianH.FeeSummary)
+	child.GET("/invoices", guardianH.Invoices)
+	child.GET("/invoices/:invoiceId", guardianH.Invoice)
+	child.GET("/payments", guardianH.Payments)
+	child.GET("/receipts/:receiptId", guardianH.Receipt)
+	child.GET("/fee-ledger", guardianH.FeeLedger)
 
 	// Student management: admin role AND the specific permission are both required.
 	students := protected.Group("/students", middleware.RequireRoles(models.RoleAdmin))
