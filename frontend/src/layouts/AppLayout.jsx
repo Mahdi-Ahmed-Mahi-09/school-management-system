@@ -1,6 +1,6 @@
-import { Suspense, useEffect, useState } from 'react'
+import { Fragment, Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, Megaphone, BellRing, HeartHandshake, Settings, AlarmClock, BookOpenText, BookText, FileText, HandCoins, Landmark, LineChart, PieChart, Receipt, Wallet, Award, BarChart3, CalendarDays, Clock3, ReceiptText, Table2, Tags, UsersRound, NotebookPen, CalendarClock, FilePenLine, BookOpen, BookUser, CalendarCheck2, CalendarRange, ClipboardCheck, ClipboardList, History, Sparkles, ChevronsUpDown, ListChecks, GraduationCap, LayoutGrid, Rows3, KeyRound, Presentation, LayoutDashboard, LogOut, Menu as MenuIcon, UserRound, Users, X } from 'lucide-react'
+import { Gauge, ScrollText, SlidersHorizontal, Bell, Megaphone, BellRing, HeartHandshake, Settings, AlarmClock, BookOpenText, BookText, FileText, HandCoins, Landmark, LineChart, PieChart, Receipt, Wallet, Award, BarChart3, CalendarDays, Clock3, ReceiptText, Table2, Tags, UsersRound, NotebookPen, CalendarClock, FilePenLine, BookOpen, BookUser, CalendarCheck2, CalendarRange, ClipboardCheck, ClipboardList, History, Sparkles, ChevronsUpDown, ListChecks, GraduationCap, LayoutGrid, Rows3, KeyRound, Presentation, LayoutDashboard, LogOut, Menu as MenuIcon, UserRound, Users, X } from 'lucide-react'
 import { Wordmark } from '../components/brand/Logo'
 import { NotificationBell } from '../components/notices/NotificationBell'
 import { Alert, Avatar } from '../components/ui/Display'
@@ -8,6 +8,8 @@ import { Menu } from '../components/ui/Menu'
 import { Spinner } from '../components/ui/Spinner'
 import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../hooks/useAuth'
+import { settingsApi } from '../api/services'
+import { applyDisplaySettings, onDisplayChange } from '../lib/display'
 import { PERMISSIONS, ROLE_META } from '../lib/roles'
 import { cn } from '../lib/utils'
 
@@ -137,6 +139,15 @@ const NAV_SECTIONS = [
       { to: '/admin/notices', label: 'Notice management', icon: Megaphone, permission: PERMISSIONS.NOTICES_READ, roles: ['admin'] },
       { to: '/admin/notice-categories', label: 'Notice categories', icon: Tags, permission: PERMISSIONS.NOTICES_MANAGE, roles: ['admin'] },
       { to: '/notices', label: 'Notice board', icon: BellRing, permission: PERMISSIONS.NOTIFICATIONS_OWN, roles: ['admin'] },
+    ],
+  },
+  {
+    label: 'Reports & system',
+    items: [
+      { to: '/admin/reports', label: 'Reports', icon: BarChart3, permission: PERMISSIONS.REPORTS_READ, roles: ['admin'] },
+      { to: '/admin/system', label: 'System overview', icon: Gauge, permission: PERMISSIONS.SYSTEM_READ, roles: ['admin'] },
+      { to: '/admin/audit-logs', label: 'Audit log', icon: ScrollText, permission: PERMISSIONS.AUDIT_READ, roles: ['admin'] },
+      { to: '/admin/settings', label: 'Settings', icon: SlidersHorizontal, permission: PERMISSIONS.SETTINGS_READ, roles: ['admin'] },
     ],
   },
   {
@@ -273,6 +284,15 @@ export default function AppLayout() {
 
   const onSecurityTab = location.pathname === '/profile' && location.search.includes('tab=security')
 
+  // Display settings (date/time/currency format, bell badge…) load once after
+  // sign-in; pages render with them. A change made in Settings re-renders the page.
+  const [display, setDisplay] = useState({ ready: false, version: 0 })
+  useEffect(() => {
+    const off = onDisplayChange(() => setDisplay((d) => ({ ready: true, version: d.version + 1 })))
+    settingsApi.display().then(applyDisplaySettings).catch(() => applyDisplaySettings(null))
+    return off
+  }, [user.id])
+
   return (
     <div className="min-h-svh">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-slate-200/80 bg-white lg:block print:!hidden">
@@ -338,7 +358,15 @@ export default function AppLayout() {
               </div>
             }
           >
-            <Outlet />
+            {display.ready ? (
+              <Fragment key={display.version}>
+                <Outlet />
+              </Fragment>
+            ) : (
+              <div className="flex min-h-[50vh] items-center justify-center" role="status" aria-label="Loading page">
+                <Spinner className="size-5 text-brand-600" />
+              </div>
+            )}
           </Suspense>
         </main>
       </div>

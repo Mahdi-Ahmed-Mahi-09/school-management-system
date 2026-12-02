@@ -1,3 +1,5 @@
+import { displaySetting } from './display'
+
 /** Joins truthy class names. */
 export const cn = (...classes) => classes.filter(Boolean).join(' ')
 
@@ -59,10 +61,54 @@ const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
   hour: 'numeric',
   minute: '2-digit',
 })
+const dateTime24 = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+const partsFormat = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Dhaka', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+})
 const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
 
-export const formatDate = (value) => (value ? dateFormat.format(new Date(value)) : '—')
-export const formatDateTime = (value) => (value ? dateTimeFormat.format(new Date(value)) : '—')
+/** Calendar parts of a value; date-only strings ("2026-12-02") are taken as written. */
+function dateParts(value) {
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const [y, m, d] = value.split('-')
+    return { y, m, d, h: null, min: null }
+  }
+  const p = Object.fromEntries(partsFormat.formatToParts(new Date(value)).map((x) => [x.type, x.value]))
+  return { y: p.year, m: p.month, d: p.day, h: p.hour, min: p.minute }
+}
+
+function customDate({ y, m, d }) {
+  return displaySetting('general.date_format') === 'iso' ? `${y}-${m}-${d}` : `${d}/${m}/${y}`
+}
+
+function clock(h, min) {
+  if (displaySetting('general.time_format') === '24h') return `${h}:${min}`
+  const n = Number(h)
+  return `${n % 12 || 12}:${min} ${n >= 12 ? 'PM' : 'AM'}`
+}
+
+/** A date in the school's chosen format (Settings → General). */
+export function formatDate(value) {
+  if (!value) return '—'
+  if (displaySetting('general.date_format') === 'medium') return dateFormat.format(new Date(value))
+  return customDate(dateParts(value))
+}
+
+/** A date and time in the school's chosen date and clock format. */
+export function formatDateTime(value) {
+  if (!value) return '—'
+  const fmt = displaySetting('general.date_format')
+  if (fmt === 'medium') return (displaySetting('general.time_format') === '24h' ? dateTime24 : dateTimeFormat).format(new Date(value))
+  const p = dateParts(value)
+  return `${customDate(p)} ${clock(p.h, p.min)}`
+}
+
+/** "13:30" → "1:30 PM" (12-hour) or "13:30" (24-hour). */
+export function formatClock(hhmm) {
+  if (!hhmm) return '—'
+  const [h, m] = hhmm.split(':')
+  return clock(h.padStart(2, '0'), (m ?? '00').slice(0, 2))
+}
 
 /** "3 hours ago", "yesterday", falling back to a date after a month. */
 export function formatRelative(value) {

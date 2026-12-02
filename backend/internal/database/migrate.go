@@ -33,6 +33,20 @@ type MigrationStatus struct {
 	Applied bool
 }
 
+// KnownVersions lists the migration versions bundled with this build,
+// oldest first (used by the system health check).
+func KnownVersions() ([]string, error) {
+	list, err := loadMigrations()
+	if err != nil {
+		return nil, err
+	}
+	out := make([]string, len(list))
+	for i, m := range list {
+		out[i] = m.Version
+	}
+	return out, nil
+}
+
 func loadMigrations() ([]Migration, error) {
 	entries, err := fs.ReadDir(migrationFiles, "migrations")
 	if err != nil {

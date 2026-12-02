@@ -76,7 +76,7 @@ func TestRolePermissions(t *testing.T) {
 		if !role.Can(PermNotificationsOwn) {
 			t.Errorf("%s should have notifications:own", role)
 		}
-		for _, p := range []Permission{PermNoticesRead, PermNoticesManage, PermNoticesPublish} {
+		for _, p := range []Permission{PermNoticesRead, PermNoticesManage, PermNoticesPublish, PermReportsRead, PermReportsExport, PermSettingsRead, PermSettingsManage, PermAuditRead, PermSystemRead} {
 			if role.Can(p) != (role == RoleAdmin) {
 				t.Errorf("%s: %s = %v", role, p, role.Can(p))
 			}

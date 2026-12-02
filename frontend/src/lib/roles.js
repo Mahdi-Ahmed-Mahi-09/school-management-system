@@ -132,6 +132,12 @@ export const PERMISSIONS = {
   NOTICES_MANAGE: 'notices:manage',
   NOTICES_PUBLISH: 'notices:publish',
   NOTIFICATIONS_OWN: 'notifications:own',
+  REPORTS_READ: 'reports:read',
+  REPORTS_EXPORT: 'reports:export',
+  SETTINGS_READ: 'settings:read',
+  SETTINGS_MANAGE: 'settings:manage',
+  AUDIT_READ: 'audit:read',
+  SYSTEM_READ: 'system:read',
 }
 
 export const PERMISSION_LABELS = {
@@ -207,5 +213,11 @@ export const PERMISSION_LABELS = {
   'notices:manage': 'Draft and edit notices and notice categories',
   'notices:publish': 'Publish, schedule, cancel and archive notices',
   'notifications:own': 'Read your own notices and in-app notifications',
+  'reports:read': 'View school-wide reports and analytics',
+  'reports:export': 'Export reports as CSV',
+  'settings:read': 'View school information and system settings',
+  'settings:manage': 'Change school information and system settings',
+  'audit:read': 'View the audit log',
+  'system:read': 'View the system overview and health',
   'teacher:portal': 'Use your teaching workspace: your assignments, classes, students, routine, examinations and published results',
 }

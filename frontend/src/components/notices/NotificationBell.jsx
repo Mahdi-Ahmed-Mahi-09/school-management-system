@@ -3,11 +3,11 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Bell, CheckCheck } from 'lucide-react'
 import { notificationsApi } from '../../api/services'
 import { useAuth } from '../../hooks/useAuth'
+import { displaySetting } from '../../lib/display'
 import { inboxChanged, notificationLink, NOTIFICATIONS_CHANGED, NOTIFICATION_TYPE_LABEL } from '../../lib/notices'
 import { cn, formatRelative } from '../../lib/utils'
 import { Spinner } from '../ui/Spinner'
 
-const REFRESH_MS = 60_000
 
 /**
  * The header bell: unread count from the server and the latest notifications.
@@ -30,7 +30,8 @@ export function NotificationBell({ align = 'start' }) {
   useEffect(refresh, [refresh, location.pathname])
   useEffect(() => {
     const onFocus = () => document.visibilityState === 'visible' && refresh()
-    const t = setInterval(onFocus, REFRESH_MS)
+    // Settings → Notifications: how often an open page refreshes the count.
+    const t = setInterval(onFocus, Number(displaySetting('notifications.refresh_seconds')) * 1000 || 60_000)
     window.addEventListener('focus', onFocus)
     window.addEventListener(NOTIFICATIONS_CHANGED, refresh)
     return () => {
@@ -84,7 +85,7 @@ export function NotificationBell({ align = 'start' }) {
         aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
         className="relative flex size-9 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-brand-500/40" data-testid="notification-bell">
         <Bell className="size-5" aria-hidden="true" />
-        {unread > 0 && (
+        {unread > 0 && displaySetting('notifications.show_badge') !== false && (
           <span className="absolute -top-0.5 -right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-semibold text-white ring-2 ring-white tabular-nums" data-testid="unread-badge">
             {unread > 99 ? '99+' : unread}
           </span>

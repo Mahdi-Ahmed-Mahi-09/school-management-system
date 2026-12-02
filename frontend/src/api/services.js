@@ -628,3 +628,39 @@ export const guardianLinksApi = {
   update: (id, payload) => api.patch(`/admin/guardian-relationships/${id}`, payload).then(unwrap),
   deactivate: (id, reason) => api.patch(`/admin/guardian-relationships/${id}/status`, { status: 'inactive', reason }).then(unwrap),
 }
+
+// ---- Feature 20: reports, settings, system overview and audit trail ----
+
+export const reportsApi = {
+  /** The report catalogue grouped by category. */
+  catalog: () => api.get('/admin/reports').then(unwrap),
+  overview: (params) => api.get('/admin/reports/overview', { params }).then(unwrap),
+  /** A generated report: `{ columns, rows, summary, filters, chart, total, … }`. */
+  run: (key, params, { signal } = {}) => api.get(`/admin/reports/${key}`, { params, signal }).then(unwrap),
+  export: (key, params) => api.get(`/admin/reports/${key}/export`, { params, responseType: 'blob', timeout: 120000 }),
+}
+
+export const settingsApi = {
+  /** Display settings and school identity (every signed-in role). */
+  display: () => api.get('/settings/display').then(unwrap),
+  get: () => api.get('/admin/settings').then(unwrap),
+  update: (values, reason) => api.put('/admin/settings', { values, reason }).then(unwrap),
+  history: (params) => api.get('/admin/settings/history', { params }).then((res) => ({ changes: res.data.data, meta: res.data.meta })),
+  profile: () => api.get('/admin/settings/school-profile').then(unwrap),
+  saveProfile: (payload) => api.put('/admin/settings/school-profile', payload).then(unwrap),
+  uploadLogo: (blob) => {
+    const form = new FormData()
+    form.append('photo', blob, 'logo.png')
+    return api.put('/admin/settings/school-logo', form).then(unwrap)
+  },
+  removeLogo: () => api.delete('/admin/settings/school-logo').then(unwrap),
+}
+
+export const systemApi = {
+  overview: () => api.get('/admin/system-overview').then(unwrap),
+  health: () => api.get('/admin/system-overview/health').then(unwrap),
+  auditLogs: (params, { signal } = {}) =>
+    api.get('/admin/audit-logs', { params, signal }).then((res) => ({ entries: res.data.data, meta: res.data.meta })),
+  auditLog: (id) => api.get(`/admin/audit-logs/${id}`).then(unwrap),
+  auditOptions: () => api.get('/admin/audit-logs/options').then(unwrap),
+}

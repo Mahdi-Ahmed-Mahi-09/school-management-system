@@ -107,6 +107,13 @@ func run() error {
 	// whenever an inbox or notice list is read).
 	go noticeSvc.RunScheduler(ctx, time.Minute)
 
+	// Reports, settings, system overview and audit trail (Feature 20). Reports
+	// reuse the modules' own services; nothing is recalculated separately.
+	systemRepo := repository.NewPostgresSystemRepository(pool)
+	reportSvc := service.NewReportService(repository.NewPostgresReportRepository(pool), systemRepo, attendanceSvc, financeSvc, resultSvc, promotionSvc, noticeSvc)
+	settingsSvc := service.NewSettingsService(systemRepo)
+	systemSvc := service.NewSystemService(systemRepo, attendanceSvc, financeSvc, database.KnownVersions)
+
 	engine := router.New(router.Deps{
 		AuthService:         authSvc,
 		UserService:         userSvc,
@@ -131,6 +138,9 @@ func run() error {
 		StudentPortal:       studentPortalSvc,
 		TeacherPortal:       teacherPortalSvc,
 		Notices:             noticeSvc,
+		Reports:             reportSvc,
+		Settings:            settingsSvc,
+		System:              systemSvc,
 		Cookie:              handler.CookieConfig{Name: cfg.CookieName, Secure: cfg.CookieSecure, Domain: cfg.CookieDomain},
 		AllowedOrigins:      cfg.CORSAllowedOrigins,
 		LoginRateLimit:      cfg.LoginRateLimit,

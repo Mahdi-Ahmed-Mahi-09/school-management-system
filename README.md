@@ -370,6 +370,31 @@ School notices and in-app notifications. **Delivery is in-app only**: there is n
 - **System events:** in-app notifications are created, once per account (idempotent by event key), when an examination timetable is **published** (students, guardians and teachers of its classes) or a published examination is cancelled, when **results are published** (the examination's students and their guardians), when a class **routine is published** (the section's students, guardians and teachers), when **fee invoices are issued** (the student and guardians) and when a **payment is recorded** (the student and guardians; repeated submissions with the same idempotency key don't notify again). Notifications are sent after the change is committed; a failure to notify never undoes it. No other events notify (attendance, for example, does not).
 - **Permissions:** `notices:read`, `notices:manage`, `notices:publish` (administrators) and `notifications:own` (every role). Migration `0019_create_notices` adds `notice_categories`, `notices`, `notice_targets` and `notifications`.
 
+### Feature 20 — Reports, Settings & System Overview
+
+The administrative layer over Features 01–19: school-wide reports, the school's settings, a system overview with health checks, and the audit trail. Reports **reuse each module's own services and stored records** — attendance through the Feature 10 report service, results and merit lists through the Feature 12 result service (stored GPAs and grades; nothing is re-graded), invoices, payments, dues, expenses, cashbook and cash flow through the Feature 15 finance services and ledger, promotions through the Feature 08 promotion service, notice statistics through Feature 19 — and read-only SQL over the stored records for the rest. Everything is administrator-only (role **and** permission), filtered, aggregated and paged on the server.
+
+- **Reports & analytics** (`/admin/reports`): overview cards for an academic year (students, teachers, guardians, classes and sections, enrolled students, published examinations and results, average attendance from Feature 10, outstanding fees and payments actually collected from the ledger, published notices); empty states instead of invented numbers.
+- **35 reports in 8 categories**, each with its own server-side filters (academic year, class, section, dates, month, student, teacher, subject, examination, account, category, status…), summary figures, an optional chart, paging, **CSV export** with the same filters (money in BDT with exact decimals, `N/A` for percentages with no marked days, formula-like values escaped, header-only file when empty) and a **print layout** (school header when configured, report title, filters, generation time, summary and table; navigation and buttons hidden):
+  - *Students & enrollment:* student directory, class-wise students (status and gender distribution), admissions (date range), enrollments, promotions.
+  - *Teachers:* teacher directory (no salary or personal contacts), teacher assignments, class teachers (sections without one), workload (assignments and weekly periods from **published** routines).
+  - *Attendance:* daily (with unmarked students), monthly per student, a student's history, class-wise and date range — all Feature 10's formula ((Present + Late) ÷ (Present + Absent + Late); leave and unmarked days excluded; N/A when nothing is marked; no weekends or holidays assumed). Percentages below the configured threshold are highlighted.
+  - *Examinations & results:* examinations, marks entry completion (per paper and section, with subject teacher, pending students and sheet stage), class-wise results, subject-wise performance, examination summary with grade distribution, merit list (the result service's official positions). Results reports show **published** results unless "All processed (internal)" is chosen.
+  - *Class routines:* weekly routine by class, section, teacher, subject or day (published routines; drafts only on request) and routine summary.
+  - *Finance:* fee structures (amounts per billing period, never summed across frequencies), invoices, payment collection, outstanding dues, expenses, income & expense, cashbook and payment methods. Unpaid invoices are never income; pending and bounced cheques aren't collections.
+  - *Accounts:* guardian accounts with their linked children, student accounts with their link status.
+  - *Notices:* notice performance (recipients, read, unread, read %), read rate by recipient role, notice categories — counts only, never notification content.
+- **Settings** (`/admin/settings`), stored in PostgreSQL and validated against their definitions; only settings the application honours exist:
+  - *School information* — name, code/EIIN, address, phone, email, website, established year, principal and logo (PNG/JPEG/WebP up to 1 MB, type sniffed from the bytes). Nothing is pre-filled; it appears on printed reports.
+  - *General* — date format (2 Dec 2026, 02/12/2026 or 2026-12-02), 12/24-hour clock, rows per page; the time zone is fixed to Asia/Dhaka (stored times stay UTC).
+  - *Attendance* — the low-attendance highlight (display only). *Routine* — default working days for **new** routines (existing and published routines are untouched). *Financial display* — BDT 1,500.00 or ৳1,500.00 (no conversion; amounts never change). *Notifications* — unread badge on/off and how often the count refreshes (in-app only; no email or SMS settings). *Reports* — school header and footer on printouts.
+  - *Read-only rules* — the grading scale and the GPA fail rule (one failed subject → 0.00/F), the attendance formula, currency and decimals. There is no grading editor, so published results can't change silently.
+  - Every change (with its previous value and an optional reason) goes to an append-only **settings history** and the audit log; concurrent edits are refused (`VERSION_CONFLICT`). Display settings are served to every signed-in role at `/settings/display`; the defaults reproduce the earlier formatting exactly.
+- **System overview** (`/admin/system`): school, academic (published results, average GPA and pass rate from published results), today's attendance (Feature 10), finance (Feature 15's dashboard — charges kept apart from cash), operations (assignments, published routines, fee structures, notices, unread notifications) and recent activity.
+- **System health:** the API, a timed database query (healthy / degraded when slow / unavailable) and the schema (applied migrations against the ones bundled with the build, with the current version); the last successful database check and build revision. Only checked components are reported; no credentials, connection strings, hosts, paths or environment values are exposed, and there are no destructive actions.
+- **Audit log** (`/admin/audit-logs`): every module's recorded actions (the existing `activity_logs`), filtered by user, module, action, date range and text, with details; metadata keys that look sensitive (password, token, secret…) are never shown. The database now refuses edits to audit entries (only the actor is cleared when an account is removed) and to settings history.
+- **Permissions:** `reports:read`, `reports:export`, `settings:read`, `settings:manage`, `audit:read`, `system:read` (administrators). Migration `0020_reports_settings` adds `school_profile`, `system_settings` and `setting_changes`, the audit-log guard, and indexes for the audit filters and report date ranges.
+
 ## Getting started
 
 ### 1. Database
@@ -704,6 +729,19 @@ Every `POST`, `PUT`, `PATCH` and `DELETE` request must include the header `X-Req
 | GET    | `/notifications`, `/notifications/:id`, `/notifications/unread-count` | Every role (`notifications:own`) | Own in-app notifications (`status` = read/unread, `type`, `from`, `to`, paging) and unread count |
 | PATCH  | `/notifications/:id/read`, `/notifications/:id/unread` | Every role (`notifications:own`) | Mark one of the account's own notifications |
 | POST   | `/notifications/mark-all-read` | Every role (`notifications:own`) | Mark all of the account's notifications read |
+| GET    | `/admin/reports` | Admin (`reports:read`) | Report catalogue with each report's filters and columns |
+| GET    | `/admin/reports/overview` | Admin (`reports:read`) | Overview figures (`academic_year_id`, default current) |
+| GET    | `/admin/reports/:key` | Admin (`reports:read`) | A report: `columns`, `rows`, `summary`, `filters`, `chart`, paging (`page`, `page_size`) and the report's filters (e.g. `academic_year_id`, `class_id`, `section_id`, `from`, `to`, `month`, `date`, `student_id`, `teacher_id`, `subject_id`, `examination_id`, `account_id`, `category_id`, `status`, `visibility`, `search`) |
+| GET    | `/admin/reports/:key/export`, `/admin/reports/export?report=:key` | Admin (`reports:export`) | CSV of every matching row with the same filters |
+| GET / PUT | `/admin/settings` | Admin (`settings:read` / `settings:manage`) | Settings with their definitions, fixed rules and school profile; update `values` (`reason` optional) |
+| GET    | `/admin/settings/history` | Admin (`settings:read`) | Settings history (`key`, paging) |
+| GET / PUT | `/admin/settings/school-profile` | Admin (`settings:read` / `settings:manage`) | School information (`version` for optimistic locking) |
+| PUT / DELETE | `/admin/settings/school-logo` | Admin (`settings:manage`) | Upload (multipart `photo`) or remove the logo |
+| GET    | `/settings/display`, `/settings/school-logo` | Every signed-in role | Display settings and school identity; the logo |
+| GET    | `/admin/system-overview`, `/admin/system-overview/statistics` | Admin (`system:read`) | System overview |
+| GET    | `/admin/system-overview/health` | Admin (`system:read`) | Health checks (API, database, schema) |
+| GET    | `/admin/system-overview/recent-activity`, `/admin/audit-logs` | Admin (`audit:read`) | Audit trail (`actor_id`, `module`, `action`, `from`, `to`, `search`, paging) |
+| GET    | `/admin/audit-logs/options`, `/admin/audit-logs/:id` | Admin (`audit:read`) | Filter options; one entry with details |
 
 ## Project structure
 
@@ -737,7 +775,7 @@ frontend/src/
 cd backend
 go test ./...                                          # unit tests and HTTP tests (in-memory repositories)
 TEST_DATABASE_URL=postgres://... go test ./internal/repository/   # PostgreSQL integration test
-TEST_DATABASE_URL=postgres://... go test ./internal/service/      # service integration tests (incl. finance)
+TEST_DATABASE_URL=postgres://... go test ./internal/service/      # service integration tests (incl. finance, notices, reports and settings)
 
 cd frontend
 npm run lint

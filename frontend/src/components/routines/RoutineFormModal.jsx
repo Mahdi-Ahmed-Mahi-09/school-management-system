@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { displaySetting } from '../../lib/display'
 import { Link } from 'react-router-dom'
 import { CalendarDays, TriangleAlert } from 'lucide-react'
 import { getErrorCode, getErrorMessage, getFieldErrors } from '../../api/client'
@@ -57,7 +58,7 @@ export function RoutineFormModal({ routine, preset, onClose, onSaved }) {
   const [sectionId, setSectionId] = useState(preset?.sectionId ?? '')
   const [sections, setSections] = useState([])
   const [name, setName] = useState(routine?.name ?? '')
-  const [days, setDays] = useState(routine?.working_days ?? DEFAULT_WORKING_DAYS)
+  const [days, setDays] = useState(routine?.working_days ?? displaySetting('routine.default_working_days') ?? DEFAULT_WORKING_DAYS)
   const [reason, setReason] = useState('')
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState(null)

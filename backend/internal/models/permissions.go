@@ -144,9 +144,17 @@ const (
 
 	// Notices (Feature 19): administrators manage and publish official
 	// notices; every role reads its own notices and in-app notifications.
-	PermNoticesRead      Permission = "notices:read"
-	PermNoticesManage    Permission = "notices:manage"
-	PermNoticesPublish   Permission = "notices:publish"
+	PermNoticesRead    Permission = "notices:read"
+	PermNoticesManage  Permission = "notices:manage"
+	PermNoticesPublish Permission = "notices:publish"
+
+	// Feature 20: reports, settings, system overview and the audit log.
+	PermReportsRead      Permission = "reports:read"
+	PermReportsExport    Permission = "reports:export"
+	PermSettingsRead     Permission = "settings:read"
+	PermSettingsManage   Permission = "settings:manage"
+	PermAuditRead        Permission = "audit:read"
+	PermSystemRead       Permission = "system:read"
 	PermNotificationsOwn Permission = "notifications:own"
 )
 
@@ -230,6 +238,12 @@ var userAdministration = []Permission{
 	PermNoticesRead,
 	PermNoticesManage,
 	PermNoticesPublish,
+	PermReportsRead,
+	PermReportsExport,
+	PermSettingsRead,
+	PermSettingsManage,
+	PermAuditRead,
+	PermSystemRead,
 }
 
 // guardianPortal lets guardians view their own linked children.

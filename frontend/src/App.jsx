@@ -116,6 +116,11 @@ const NoticeManagementPage = lazy(() => import('./pages/admin/notices/NoticeMana
 const NoticeFormPage = lazy(() => import('./pages/admin/notices/NoticeFormPage'))
 const NoticeDetailPage = lazy(() => import('./pages/admin/notices/NoticeDetailPage'))
 const NoticeCategoriesPage = lazy(() => import('./pages/admin/notices/NoticeCategoriesPage'))
+const ReportsPage = lazy(() => import('./pages/admin/reports/ReportsPage'))
+const ReportViewerPage = lazy(() => import('./pages/admin/reports/ReportViewerPage'))
+const SettingsPage = lazy(() => import('./pages/admin/settings/SettingsPage'))
+const SystemOverviewPage = lazy(() => import('./pages/admin/system/SystemOverviewPage'))
+const AuditLogsPage = lazy(() => import('./pages/admin/system/AuditLogsPage'))
 const UsersPage = lazy(() => import('./pages/admin/UsersPage'))
 const StudentFormPage = lazy(() => import('./pages/students/StudentFormPage'))
 const StudentProfilePage = lazy(() => import('./pages/students/StudentProfilePage'))
@@ -354,6 +359,19 @@ export default function App() {
                     <Route path="admin/notices/new" element={<NoticeFormPage />} />
                     <Route path="admin/notices/:id/edit" element={<NoticeFormPage />} />
                   </Route>
+                </Route>
+                <Route element={<RequireAccess permission={PERMISSIONS.REPORTS_READ} roles={['admin']} />}>
+                  <Route path="admin/reports" element={<ReportsPage />} />
+                  <Route path="admin/reports/:key" element={<ReportViewerPage />} />
+                </Route>
+                <Route element={<RequireAccess permission={PERMISSIONS.SETTINGS_READ} roles={['admin']} />}>
+                  <Route path="admin/settings" element={<SettingsPage />} />
+                </Route>
+                <Route element={<RequireAccess permission={PERMISSIONS.SYSTEM_READ} roles={['admin']} />}>
+                  <Route path="admin/system" element={<SystemOverviewPage />} />
+                </Route>
+                <Route element={<RequireAccess permission={PERMISSIONS.AUDIT_READ} roles={['admin']} />}>
+                  <Route path="admin/audit-logs" element={<AuditLogsPage />} />
                 </Route>
                 <Route element={<RequireAccess permission={PERMISSIONS.GUARDIAN_LINKS_READ} roles={['admin']} />}>
                   <Route path="guardian-links" element={<GuardianLinksPage />} />

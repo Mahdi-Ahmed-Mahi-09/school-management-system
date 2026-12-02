@@ -1,3 +1,4 @@
+import { displaySetting } from './display'
 // Fee structures (Feature 14). Amounts travel as decimal strings ("1500.50")
 // and are handled here as integer paisa, so totals are exact. The server
 // recalculates and validates everything; these helpers only preview.
@@ -48,13 +49,16 @@ export function fromPaisa(p) {
 }
 
 /** "1500.5" or 150050 → "BDT 1,500.50" (exact, no floating point). */
-export function formatBDT(value, { currency = 'BDT' } = {}) {
+export function formatBDT(value, { currency } = {}) {
   const p = typeof value === 'number' ? value : toPaisa(value)
   if (p == null) return '—'
   const [whole, frac] = fromPaisa(p).split('.')
   const neg = whole.startsWith('-')
   const digits = neg ? whole.slice(1) : whole
-  return `${neg ? '-' : ''}${currency} ${digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${frac}`
+  // Settings → Financial display: "BDT 1,500.00" (default) or "৳1,500.00".
+  const prefix = currency ?? (displaySetting('finance.currency_display') === 'symbol' ? '৳' : 'BDT ')
+  const sep = currency ? ' ' : ''
+  return `${neg ? '-' : ''}${prefix}${sep}${digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${frac}`
 }
 
 /** "33.33" → 3333 (hundredths of a percent); null when invalid or over 100. */

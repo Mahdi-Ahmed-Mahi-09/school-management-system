@@ -47,10 +47,14 @@ type Deps struct {
 	StudentPortal       *service.StudentPortalService
 	TeacherPortal       *service.TeacherPortalService
 	Notices             *service.NoticeService
-	Cookie              handler.CookieConfig
-	AllowedOrigins      []string
-	LoginRateLimit      int
-	LoginRateWindow     time.Duration
+	// Feature 20: reports, settings, system overview and audit log.
+	Reports         *service.ReportService
+	Settings        *service.SettingsService
+	System          *service.SystemService
+	Cookie          handler.CookieConfig
+	AllowedOrigins  []string
+	LoginRateLimit  int
+	LoginRateWindow time.Duration
 	// HealthCheck verifies dependencies such as the database. Optional.
 	HealthCheck func(ctx context.Context) error
 }
@@ -95,6 +99,7 @@ func New(d Deps) *gin.Engine {
 	studentPortalH := handler.NewStudentPortalHandler(d.StudentPortal)
 	teacherPortalH := handler.NewTeacherPortalHandler(d.TeacherPortal)
 	noticeH := handler.NewNoticeHandler(d.Notices)
+	systemH := handler.NewSystemHandler(d.Reports, d.Settings, d.System)
 	resultH := handler.NewResultHandler(d.Results)
 	loginLimiter := middleware.NewRateLimiter(d.LoginRateLimit, d.LoginRateWindow)
 
@@ -142,6 +147,40 @@ func New(d Deps) *gin.Engine {
 	admin := protected.Group("/admin", middleware.RequireRoles(models.RoleAdmin))
 	admin.GET("/dashboard", middleware.RequirePermission(models.PermDashboardAdmin), dashboardH.Admin)
 	admin.GET("/notices/summary", middleware.RequirePermission(models.PermNoticesRead), noticeH.Summary)
+
+	// Reports, settings, system overview and audit trail (Feature 20): admin
+	// role AND the specific permission. Reports read the existing modules'
+	// services and records; exports apply the same filters.
+	rr := middleware.RequirePermission(models.PermReportsRead)
+	rx := middleware.RequirePermission(models.PermReportsExport)
+	admin.GET("/reports", rr, systemH.Catalog)
+	admin.GET("/reports/overview", rr, systemH.ReportsOverview)
+	admin.GET("/reports/export", rx, systemH.Export)
+	admin.GET("/reports/:key", rr, systemH.Report)
+	admin.GET("/reports/:key/export", rx, systemH.Export)
+	sr := middleware.RequirePermission(models.PermSettingsRead)
+	sm := middleware.RequirePermission(models.PermSettingsManage)
+	admin.GET("/settings", sr, systemH.Settings)
+	admin.PUT("/settings", sm, systemH.UpdateSettings)
+	admin.GET("/settings/history", sr, systemH.SettingsHistory)
+	admin.GET("/settings/school-profile", sr, systemH.Profile)
+	admin.PUT("/settings/school-profile", sm, systemH.SaveProfile)
+	admin.PUT("/settings/school-logo", sm, systemH.UploadLogo)
+	admin.DELETE("/settings/school-logo", sm, systemH.RemoveLogo)
+	sys := middleware.RequirePermission(models.PermSystemRead)
+	admin.GET("/system-overview", sys, systemH.Overview)
+	admin.GET("/system-overview/statistics", sys, systemH.Overview)
+	admin.GET("/system-overview/health", sys, systemH.Health)
+	admin.GET("/system-overview/recent-activity", middleware.RequirePermission(models.PermAuditRead), systemH.AuditLogs)
+	audit := middleware.RequirePermission(models.PermAuditRead)
+	admin.GET("/audit-logs", audit, systemH.AuditLogs)
+	admin.GET("/audit-logs/options", audit, systemH.AuditOptions)
+	admin.GET("/audit-logs/:id", audit, systemH.AuditLog)
+
+	// Display settings (date/time/currency format, bell badge) and the school
+	// logo are needed by every signed-in role to render pages.
+	protected.GET("/settings/display", systemH.Display)
+	protected.GET("/settings/school-logo", systemH.Logo)
 
 	// Notices and categories (Feature 19): admin role AND the permission.
 	// Saving never publishes; publishing (or scheduling) is its own action.

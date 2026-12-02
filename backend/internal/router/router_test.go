@@ -83,7 +83,12 @@ func newTestServer(t *testing.T, loginLimit int) *testServer {
 		StudentPortal: service.NewStudentPortalService(noStudentAccounts{}, service.PortalDeps{Students: studentSvc, Users: userSvc}, activity, time.UTC),
 		TeacherPortal: service.NewTeacherPortalService(noTeacherAccounts{}, service.TeacherPortalDeps{Teachers: teacherSvc, Students: studentSvc, Users: userSvc}, activity, time.UTC),
 		// Notices with a repository where nobody has notifications.
-		Notices:         service.NewNoticeService(emptyInbox{}, activity, time.UTC),
+		Notices: service.NewNoticeService(emptyInbox{}, activity, time.UTC),
+		// Reports, settings and system overview: authorization and validation
+		// are checked here; their queries are covered by the integration test.
+		Reports:         service.NewReportService(nil, nil, nil, nil, nil, nil, nil),
+		Settings:        service.NewSettingsService(defaultSettings{}),
+		System:          service.NewSystemService(nil, nil, nil, nil),
 		Cookie:          handler.CookieConfig{Name: cookieName},
 		AllowedOrigins:  []string{"http://localhost:5173"},
 		LoginRateLimit:  loginLimit,

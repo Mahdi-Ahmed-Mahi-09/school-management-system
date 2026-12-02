@@ -1,3 +1,4 @@
+import { formatClock } from './utils'
 // Examination helpers (mirrors backend/internal/models/examination.go and
 // service/examination_service.go, which re-validate everything).
 
@@ -11,12 +12,7 @@ export const EXAM_STATUS_META = {
 }
 
 /** "13:30" -> "1:30 PM". */
-export function formatTime(hhmm) {
-  if (!hhmm) return '—'
-  const [h, m] = hhmm.split(':').map(Number)
-  const suffix = h >= 12 ? 'PM' : 'AM'
-  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${suffix}`
-}
+export const formatTime = (hhmm) => formatClock(hhmm)
 
 /** "10:00 AM – 1:00 PM". */
 export const timeRange = (s) => `${formatTime(s.start_time)} – ${formatTime(s.end_time)}`
