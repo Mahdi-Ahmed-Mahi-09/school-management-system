@@ -46,6 +46,7 @@ type Deps struct {
 	Guardian            *service.GuardianService
 	StudentPortal       *service.StudentPortalService
 	TeacherPortal       *service.TeacherPortalService
+	Notices             *service.NoticeService
 	Cookie              handler.CookieConfig
 	AllowedOrigins      []string
 	LoginRateLimit      int
@@ -93,6 +94,7 @@ func New(d Deps) *gin.Engine {
 	guardianH := handler.NewGuardianHandler(d.Guardian)
 	studentPortalH := handler.NewStudentPortalHandler(d.StudentPortal)
 	teacherPortalH := handler.NewTeacherPortalHandler(d.TeacherPortal)
+	noticeH := handler.NewNoticeHandler(d.Notices)
 	resultH := handler.NewResultHandler(d.Results)
 	loginLimiter := middleware.NewRateLimiter(d.LoginRateLimit, d.LoginRateWindow)
 
@@ -139,6 +141,42 @@ func New(d Deps) *gin.Engine {
 	// Admin dashboard: admin role AND the dashboard permission are both required.
 	admin := protected.Group("/admin", middleware.RequireRoles(models.RoleAdmin))
 	admin.GET("/dashboard", middleware.RequirePermission(models.PermDashboardAdmin), dashboardH.Admin)
+	admin.GET("/notices/summary", middleware.RequirePermission(models.PermNoticesRead), noticeH.Summary)
+
+	// Notices and categories (Feature 19): admin role AND the permission.
+	// Saving never publishes; publishing (or scheduling) is its own action.
+	nc := protected.Group("/notice-categories", middleware.RequireRoles(models.RoleAdmin))
+	nc.GET("", middleware.RequirePermission(models.PermNoticesRead), noticeH.Categories)
+	nc.GET("/:id", middleware.RequirePermission(models.PermNoticesRead), noticeH.Category)
+	nc.POST("", middleware.RequirePermission(models.PermNoticesManage), noticeH.CreateCategory)
+	nc.PUT("/:id", middleware.RequirePermission(models.PermNoticesManage), noticeH.UpdateCategory)
+	nc.PATCH("/:id/status", middleware.RequirePermission(models.PermNoticesManage), noticeH.SetCategoryStatus)
+	notices := protected.Group("/notices", middleware.RequireRoles(models.RoleAdmin))
+	notices.GET("", middleware.RequirePermission(models.PermNoticesRead), noticeH.Notices)
+	notices.GET("/statistics", middleware.RequirePermission(models.PermNoticesRead), noticeH.Stats)
+	notices.GET("/:id", middleware.RequirePermission(models.PermNoticesRead), noticeH.Notice)
+	notices.GET("/:id/recipients", middleware.RequirePermission(models.PermNoticesRead), noticeH.Recipients)
+	notices.GET("/:id/delivery-summary", middleware.RequirePermission(models.PermNoticesRead), noticeH.Delivery)
+	notices.GET("/:id/history", middleware.RequirePermission(models.PermNoticesRead), noticeH.History)
+	notices.POST("", middleware.RequirePermission(models.PermNoticesManage), noticeH.CreateNotice)
+	notices.PUT("/:id", middleware.RequirePermission(models.PermNoticesManage), noticeH.UpdateNotice)
+	notices.DELETE("/:id", middleware.RequirePermission(models.PermNoticesManage), noticeH.DeleteNotice)
+	notices.POST("/:id/preview-audience", middleware.RequirePermission(models.PermNoticesManage), noticeH.PreviewAudience)
+	notices.POST("/:id/publish", middleware.RequirePermission(models.PermNoticesPublish), noticeH.Publish)
+	notices.POST("/:id/cancel", middleware.RequirePermission(models.PermNoticesPublish), noticeH.Cancel)
+	notices.POST("/:id/archive", middleware.RequirePermission(models.PermNoticesPublish), noticeH.Archive)
+
+	// Every role: the notices delivered to the signed-in account and its
+	// own in-app inbox. No route takes a recipient id.
+	own := protected.Group("", middleware.RequirePermission(models.PermNotificationsOwn))
+	own.GET("/user/notices", noticeH.UserNotices)
+	own.GET("/user/notices/:id", noticeH.UserNotice)
+	own.GET("/notifications", noticeH.Notifications)
+	own.GET("/notifications/unread-count", noticeH.UnreadCount)
+	own.POST("/notifications/mark-all-read", noticeH.MarkAllRead)
+	own.GET("/notifications/:id", noticeH.Notification)
+	own.PATCH("/notifications/:id/read", noticeH.MarkRead)
+	own.PATCH("/notifications/:id/unread", noticeH.MarkUnread)
 
 	// Guardian–student links (Feature 16): administrators only.
 	links := admin.Group("/guardian-relationships")
@@ -155,6 +193,7 @@ func New(d Deps) *gin.Engine {
 	guardian.GET("/profile", guardianH.Profile)
 	guardian.PUT("/profile", guardianH.UpdateProfile)
 	guardian.GET("/children", guardianH.Children)
+	guardian.GET("/notices", guardianH.Notices)
 	child := guardian.Group("/children/:studentId")
 	child.GET("", guardianH.Child)
 	child.GET("/profile", guardianH.Child)

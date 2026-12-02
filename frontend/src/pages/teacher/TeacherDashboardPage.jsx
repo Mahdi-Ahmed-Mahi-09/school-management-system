@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Activity, Award, BellRing, BookOpen, CalendarCheck2, CalendarClock, ClipboardCheck, Clock3, Coffee, LayoutGrid, NotebookPen, Rows3, UsersRound } from 'lucide-react'
+import { Activity, Award, BookOpen, CalendarCheck2, CalendarClock, ClipboardCheck, Clock3, Coffee, LayoutGrid, NotebookPen, Rows3, UsersRound } from 'lucide-react'
 import { getErrorMessage } from '../../api/client'
 import { teacherApi } from '../../api/services'
 import { DayStateBadge } from '../../components/attendance/AttendanceBadges'
 import { SheetStatusBadge } from '../../components/results/ResultBadges'
+import { RecentNoticesCard } from '../../components/notices/RecentNoticesCard'
 import { Card, CardHeader, EmptyState, ErrorState, Skeleton } from '../../components/ui/Display'
 import { PersonAvatar } from '../../components/ui/PersonAvatar'
 import { daysUntil, firstName, inDays } from '../../lib/guardian'
@@ -184,10 +185,7 @@ export default function TeacherDashboardPage() {
             </ul>
           )}
         </Card>
-        <Card className="min-w-0">
-          <CardHeader title="Notices" action={more('/teacher/notices', 'Open')} />
-          <EmptyState icon={BellRing} title="Notices aren't available yet" description="School and class notices will appear here once the school starts publishing them." className="py-8" />
-        </Card>
+        <RecentNoticesCard section={d.notices} moreTo="/teacher/notices" />
       </div>
     </div>
   )

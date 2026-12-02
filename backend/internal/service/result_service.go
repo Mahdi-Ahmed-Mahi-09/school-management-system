@@ -162,6 +162,7 @@ type ResultService struct {
 	repo     repository.ResultRepository
 	exams    repository.ExaminationRepository
 	activity repository.ActivityRepository
+	notifierHolder
 }
 
 // NewResultService creates a ResultService; activity may be nil.
@@ -1370,7 +1371,11 @@ func (s *ResultService) VerifyResults(ctx context.Context, actor *models.User, e
 
 // PublishResults publishes verified results and stores a snapshot.
 func (s *ResultService) PublishResults(ctx context.Context, actor *models.User, examID uuid.UUID) (*ResultStatus, error) {
-	return s.process(ctx, actor, examID, "publish", nil)
+	st, err := s.process(ctx, actor, examID, "publish", nil)
+	if err == nil {
+		s.notifyResults(ctx, st)
+	}
+	return st, err
 }
 
 // CorrectPublishedResults reopens published results for an audited correction.

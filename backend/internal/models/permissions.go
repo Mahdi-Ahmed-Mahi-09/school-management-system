@@ -141,10 +141,17 @@ const (
 	// students, routine, examinations and published results, limited to
 	// their active assignments (Feature 09).
 	PermTeacherPortal Permission = "teacher:portal"
+
+	// Notices (Feature 19): administrators manage and publish official
+	// notices; every role reads its own notices and in-app notifications.
+	PermNoticesRead      Permission = "notices:read"
+	PermNoticesManage    Permission = "notices:manage"
+	PermNoticesPublish   Permission = "notices:publish"
+	PermNotificationsOwn Permission = "notifications:own"
 )
 
 // selfService permissions are granted to every authenticated role.
-var selfService = []Permission{PermProfileRead, PermProfileUpdate, PermPasswordChange}
+var selfService = []Permission{PermProfileRead, PermProfileUpdate, PermPasswordChange, PermNotificationsOwn}
 
 var userAdministration = []Permission{
 	PermUsersRead,
@@ -220,6 +227,9 @@ var userAdministration = []Permission{
 	PermGuardianLinksRead,
 	PermGuardianLinksManage,
 	PermStudentAccountsManage,
+	PermNoticesRead,
+	PermNoticesManage,
+	PermNoticesPublish,
 }
 
 // guardianPortal lets guardians view their own linked children.

@@ -20,16 +20,16 @@ const (
 // dashboard section, keeping the response contract unchanged.
 var implementedModules = map[string]bool{
 	models.ModuleUsers.Key:         true,
-	models.ModuleAcademicYears.Key: true, // Feature 05
-	models.ModuleAcademic.Key:      true, // Feature 06
-	models.ModuleSubjects.Key:      true, // Feature 07
-	models.ModuleEnrollment.Key:    true, // Feature 08
-	models.ModuleStudents.Key:      true, // Feature 03
-	models.ModuleTeachers.Key:      true, // Feature 04
-	models.ModuleAttendance.Key:    true, // Feature 10
-	models.ModuleFees.Key:          true, // Feature 14 (structures) and 15 (payments)
-	models.ModuleExams.Key:         true, // Feature 11
-	models.ModuleNotices.Key:       false,
+	models.ModuleAcademicYears.Key: true,  // Feature 05
+	models.ModuleAcademic.Key:      true,  // Feature 06
+	models.ModuleSubjects.Key:      true,  // Feature 07
+	models.ModuleEnrollment.Key:    true,  // Feature 08
+	models.ModuleStudents.Key:      true,  // Feature 03
+	models.ModuleTeachers.Key:      true,  // Feature 04
+	models.ModuleAttendance.Key:    true,  // Feature 10
+	models.ModuleFees.Key:          true,  // Feature 14 (structures) and 15 (payments)
+	models.ModuleExams.Key:         true,  // Feature 11
+	models.ModuleNotices.Key:       false, // set when the notice service is connected (Feature 19)
 }
 
 var dashboardModules = []models.ModuleInfo{
@@ -48,6 +48,9 @@ var dashboardModules = []models.ModuleInfo{
 
 // DashboardService assembles the admin dashboard.
 type DashboardService struct {
+	notices interface {
+		RecentForDashboard(ctx context.Context, limit int) ([]models.Notice, error)
+	}
 	repo repository.DashboardRepository
 	loc  *time.Location
 	now  func() time.Time
@@ -138,11 +141,11 @@ func (s *DashboardService) AdminDashboard(ctx context.Context) (*models.AdminDas
 		// Net collections (payments less refunds) and dues from the finance ledger (Feature 15).
 		Fees:             models.Available(feeSummary(snap.Fees, months)),
 		RecentAdmissions: models.Available(snap.RecentAdmissions),
-		RecentNotices:    models.Unavailable[[]models.Notice](models.ModuleNotices),
+		RecentNotices:    s.recentNotices(ctx),
 		RecentActivity:   models.Available(snap.RecentActivity),
 	}
 	for _, m := range dashboardModules {
-		d.Modules = append(d.Modules, models.ModuleStatus{ModuleInfo: m, Available: implementedModules[m.Key]})
+		d.Modules = append(d.Modules, models.ModuleStatus{ModuleInfo: m, Available: implementedModules[m.Key] || (m.Key == models.ModuleNotices.Key && s.notices != nil)})
 	}
 	return d, nil
 }
@@ -184,4 +187,19 @@ func feeSummary(f *models.FeeSummary, months []time.Time) models.FeeSummary {
 		out.Monthly = append(out.Monthly, models.MonthAmount{Month: m.Format("2006-01"), Amount: "0.00"})
 	}
 	return out
+}
+
+// SetNotices connects the dashboard's "recent notices" to the notice
+// service (Feature 19).
+func (s *DashboardService) SetNotices(n *NoticeService) { s.notices = n }
+
+func (s *DashboardService) recentNotices(ctx context.Context) models.Section[[]models.Notice] {
+	if s.notices == nil {
+		return models.Unavailable[[]models.Notice](models.ModuleNotices)
+	}
+	list, err := s.notices.RecentForDashboard(ctx, 5)
+	if err != nil {
+		return models.Available([]models.Notice{})
+	}
+	return models.Available(list)
 }

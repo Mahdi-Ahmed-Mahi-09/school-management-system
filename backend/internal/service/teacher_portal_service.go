@@ -42,6 +42,7 @@ type TeacherPortalService struct {
 	activity    repository.ActivityRepository
 	loc         *time.Location
 	now         func() time.Time
+	noticeBoard
 }
 
 // TeacherPortalDeps are the services the teacher portal uses.
@@ -1094,20 +1095,20 @@ type TeacherActivity struct {
 
 // TeacherDashboard is the teacher portal's home.
 type TeacherDashboard struct {
-	Teacher       TeacherHeader          `json:"teacher"`
-	AcademicYear  *models.YearRef        `json:"academic_year"`
-	Today         string                 `json:"today"`
-	Weekday       int                    `json:"weekday"`
-	Now           string                 `json:"now"` // HH:MM, school time
-	Counts        TeacherCounts          `json:"counts"`
-	TodaySchedule []models.ScheduleItem  `json:"today_schedule"`
-	Upcoming      []models.ScheduleItem  `json:"upcoming_periods"` // the next periods after now, this week
-	Attendance    []SectionDayView       `json:"attendance_today"`
-	PendingMarks  []PendingSheet         `json:"pending_marks"`
-	UpcomingExams []models.Examination   `json:"upcoming_exams"`
-	Results       []SectionResultSummary `json:"recent_results"`
-	Activity      []TeacherActivity      `json:"recent_activity"`
-	Notices       models.Section[[]any]  `json:"notices"`
+	Teacher       TeacherHeader                           `json:"teacher"`
+	AcademicYear  *models.YearRef                         `json:"academic_year"`
+	Today         string                                  `json:"today"`
+	Weekday       int                                     `json:"weekday"`
+	Now           string                                  `json:"now"` // HH:MM, school time
+	Counts        TeacherCounts                           `json:"counts"`
+	TodaySchedule []models.ScheduleItem                   `json:"today_schedule"`
+	Upcoming      []models.ScheduleItem                   `json:"upcoming_periods"` // the next periods after now, this week
+	Attendance    []SectionDayView                        `json:"attendance_today"`
+	PendingMarks  []PendingSheet                          `json:"pending_marks"`
+	UpcomingExams []models.Examination                    `json:"upcoming_exams"`
+	Results       []SectionResultSummary                  `json:"recent_results"`
+	Activity      []TeacherActivity                       `json:"recent_activity"`
+	Notices       models.Section[[]repository.UserNotice] `json:"notices"`
 }
 
 // Dashboard aggregates the teacher's home page from real records.
@@ -1123,7 +1124,7 @@ func (s *TeacherPortalService) Dashboard(ctx context.Context, u *models.User) (*
 	now := s.now().In(s.loc)
 	out := &TeacherDashboard{Teacher: teacherHeader(t), Today: s.today(), Weekday: int(now.Weekday()), Now: now.Format("15:04"),
 		TodaySchedule: []models.ScheduleItem{}, Upcoming: []models.ScheduleItem{}, Attendance: []SectionDayView{}, PendingMarks: []PendingSheet{},
-		UpcomingExams: []models.Examination{}, Activity: []TeacherActivity{}, Notices: models.Unavailable[[]any](models.ModuleNotices)}
+		UpcomingExams: []models.Examination{}, Activity: []TeacherActivity{}, Notices: s.recentNotices(ctx, u)}
 
 	classes := map[uuid.UUID]bool{}
 	for _, ts := range sc.sections {
@@ -1270,9 +1271,9 @@ func timeOf(t *time.Time) time.Time {
 }
 
 // Notices is the teacher's notices; Feature 19 isn't built yet.
-func (s *TeacherPortalService) Notices(ctx context.Context, u *models.User) (models.Section[[]any], error) {
+func (s *TeacherPortalService) Notices(ctx context.Context, u *models.User, in UserNoticesInput) (*UserNoticeList, error) {
 	if _, err := s.me(ctx, u); err != nil {
-		return models.Section[[]any]{}, err
+		return nil, err
 	}
-	return models.Unavailable[[]any](models.ModuleNotices), nil
+	return s.board(ctx, u, in)
 }

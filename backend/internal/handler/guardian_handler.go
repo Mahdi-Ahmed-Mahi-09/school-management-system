@@ -276,3 +276,14 @@ func (h *GuardianHandler) SetLinkStatus(c *gin.Context) {
 		reply(c, v, err, false)
 	})
 }
+
+// Notices handles GET /guardian/notices: notices delivered to the guardian,
+// including those for their linked children's classes (Feature 19).
+func (h *GuardianHandler) Notices(c *gin.Context) {
+	in, ok := userNoticesInput(c)
+	if !ok {
+		return
+	}
+	res, err := h.g.Notices(c.Request.Context(), middleware.CurrentUser(c), in)
+	replyNoticeList(c, res, err)
+}

@@ -71,6 +71,17 @@ func TestRolePermissions(t *testing.T) {
 			t.Errorf("teacher must not have %s", p)
 		}
 	}
+	// Feature 19: only administrators manage notices; everyone has their own inbox.
+	for _, role := range Roles {
+		if !role.Can(PermNotificationsOwn) {
+			t.Errorf("%s should have notifications:own", role)
+		}
+		for _, p := range []Permission{PermNoticesRead, PermNoticesManage, PermNoticesPublish} {
+			if role.Can(p) != (role == RoleAdmin) {
+				t.Errorf("%s: %s = %v", role, p, role.Can(p))
+			}
+		}
+	}
 	if Role("superuser").Can(PermUsersRead) {
 		t.Error("unknown role must have no permissions")
 	}

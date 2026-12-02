@@ -1,7 +1,8 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { BellRing, HeartHandshake, Settings, AlarmClock, BookOpenText, BookText, FileText, HandCoins, Landmark, LineChart, PieChart, Receipt, Wallet, Award, BarChart3, CalendarDays, Clock3, ReceiptText, Table2, Tags, UsersRound, NotebookPen, CalendarClock, FilePenLine, BookOpen, BookUser, CalendarCheck2, CalendarRange, ClipboardCheck, ClipboardList, History, Sparkles, ChevronsUpDown, ListChecks, GraduationCap, LayoutGrid, Rows3, KeyRound, Presentation, LayoutDashboard, LogOut, Menu as MenuIcon, UserRound, Users, X } from 'lucide-react'
+import { Bell, Megaphone, BellRing, HeartHandshake, Settings, AlarmClock, BookOpenText, BookText, FileText, HandCoins, Landmark, LineChart, PieChart, Receipt, Wallet, Award, BarChart3, CalendarDays, Clock3, ReceiptText, Table2, Tags, UsersRound, NotebookPen, CalendarClock, FilePenLine, BookOpen, BookUser, CalendarCheck2, CalendarRange, ClipboardCheck, ClipboardList, History, Sparkles, ChevronsUpDown, ListChecks, GraduationCap, LayoutGrid, Rows3, KeyRound, Presentation, LayoutDashboard, LogOut, Menu as MenuIcon, UserRound, Users, X } from 'lucide-react'
 import { Wordmark } from '../components/brand/Logo'
+import { NotificationBell } from '../components/notices/NotificationBell'
 import { Alert, Avatar } from '../components/ui/Display'
 import { Menu } from '../components/ui/Menu'
 import { Spinner } from '../components/ui/Spinner'
@@ -21,6 +22,7 @@ const NAV_SECTIONS = [
       { to: '/profile', label: 'My profile', icon: UserRound, permission: PERMISSIONS.PROFILE_READ, roles: ['admin', 'guardian'] },
       { to: '/teacher/profile', label: 'My profile', icon: UserRound, permission: PERMISSIONS.TEACHER_PORTAL, roles: ['teacher'] },
       { to: '/student/profile', label: 'My profile', icon: UserRound, permission: PERMISSIONS.STUDENT_PORTAL, roles: ['student'] },
+      { to: '/notifications', label: 'Notifications', icon: Bell, permission: PERMISSIONS.NOTIFICATIONS_OWN },
     ],
   },
   {
@@ -130,6 +132,14 @@ const NAV_SECTIONS = [
     ],
   },
   {
+    label: 'Communication',
+    items: [
+      { to: '/admin/notices', label: 'Notice management', icon: Megaphone, permission: PERMISSIONS.NOTICES_READ, roles: ['admin'] },
+      { to: '/admin/notice-categories', label: 'Notice categories', icon: Tags, permission: PERMISSIONS.NOTICES_MANAGE, roles: ['admin'] },
+      { to: '/notices', label: 'Notice board', icon: BellRing, permission: PERMISSIONS.NOTIFICATIONS_OWN, roles: ['admin'] },
+    ],
+  },
+  {
     label: 'Administration',
     items: [
       { to: '/users', label: 'Users', icon: Users, permission: PERMISSIONS.USERS_READ },
@@ -230,10 +240,11 @@ function UserMenu() {
 function SidebarContent({ onNavigate }) {
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-16 items-center px-5">
+      <div className="flex h-16 items-center justify-between gap-2 px-5">
         <Link to="/" onClick={onNavigate} className="rounded-lg focus-visible:ring-2 focus-visible:ring-brand-500/40">
           <Wordmark />
         </Link>
+        {!onNavigate && <NotificationBell />}
       </div>
       <Navigation onNavigate={onNavigate} />
       <div className="border-t border-slate-200/80 p-3">
@@ -296,9 +307,12 @@ export default function AppLayout() {
             <MenuIcon className="size-5" />
           </button>
           <Wordmark />
+          <div className="flex items-center gap-1">
+          <NotificationBell align="end" />
           <Link to={user.role === 'student' ? '/student/profile' : user.role === 'teacher' ? '/teacher/profile' : '/profile'} aria-label="My profile">
             <Avatar user={user} size="sm" />
           </Link>
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10 print:max-w-none print:p-0">

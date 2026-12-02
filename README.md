@@ -39,7 +39,7 @@ An admin-only overview at `/`, backed by `GET /api/v1/admin/dashboard`.
   - Accounts by role (donut chart).
   - New accounts per month for the last six months (stacked bar chart).
   - A recent activity feed.
-- **Not available yet:** classes, sections, academic year, enrollment, class distribution, today's attendance, fee collection, recent admissions and recent notices.
+- **Not available yet:** classes, sections, academic year, enrollment, class distribution, today's attendance, fee collection and recent admissions. (Recent notices became available with Feature 19.)
   - Each of these sections comes back from the API with `"status": "unavailable"` and the module that will provide it. The UI says it isn't set up yet rather than showing a fake zero.
   - The response format for each section is already defined in `backend/internal/models/dashboard.go`. When a later feature implements its module, it fills in that section.
 - **Activity log:** a new `activity_logs` table records admin actions on users (create, edit, role change, activation and deactivation, password reset).
@@ -327,7 +327,7 @@ A read-only portal where parents and guardians follow their children's attendanc
 - **Class routine** (Feature 13): the published weekly routine of the child's section (period, subject, teacher, time, room, breaks), today's classes, and `?day=` for one day. Draft routines aren't shown.
 - **Fees and payments** (Feature 15): totals invoiced, paid, outstanding and overdue (BDT), the child's invoices with fee items, discounts, payments and balance, payment history, printable receipts (by payment id or receipt number) and the fee statement with running balance. Staff names and internal remarks are left out. Guardians can't pay, record, change or refund anything; there is no online payment.
 - **Profile:** the existing profile page (name and phone, password change) also lists the guardian's linked children; role, email, account id and links can't be changed there.
-- **Notices:** Feature 19 isn't built yet, so the portal shows that notices aren't available rather than inventing any.
+- **Notices:** the notices delivered to the guardian in-app (Feature 19).
 
 ### Feature 17 — Student Portal
 
@@ -340,20 +340,35 @@ A portal where students follow their own attendance, examinations, published res
 - **Academics:** current enrollment and every past year (Feature 08), read-only.
 - **Attendance, examination schedule, results and report card, class routine, fees:** the same pages and rules as the guardian portal — Feature 10's percentage with leave and unmarked days excluded, published examinations only, published results only with the result service's GPA (one failed subject makes the GPA 0.00 and grade F), filters by academic year, class and examination, a printable report card, the published routine of the student's own section, and read-only invoices, payments, receipts and fee statement in BDT. There is no online payment.
 - **Account settings:** account details, the account phone, and the existing password change (current password required). Role, username, email and the linked record can't be changed.
-- **Notices:** Feature 19 isn't built yet, so the portal shows that notices aren't available rather than inventing any.
+- **Notices:** the notices delivered to the student in-app (Feature 19).
 
 ### Feature 18 — Teacher Portal
 
 A teaching workspace for teachers, built on the existing sign-in (Feature 01, role `teacher`), teacher records and their account link (Feature 04, `teachers.user_id`, set by administrators) and teacher assignments (Feature 09). Attendance marking and marks entry are not duplicated: the portal sends teachers to the existing Feature 10 and Feature 12 screens, whose services already limit teachers to the sections and papers they are assigned to.
 
 - **Access control:** no teacher-portal route takes a teacher id. Every request resolves the teacher record linked to the signed-in account and the teacher's **active** assignments; an account with no linked record gets `403 TEACHER_RECORD_NOT_LINKED`, an inactive record `403 TEACHER_RECORD_INACTIVE`, a deactivated account is refused on its next request. Sections outside the assignments are `403 SECTION_NOT_ASSIGNED`; students and results outside them are "not found". A class teacher sees the whole section's published results; a subject teacher only their own subjects' marks and grades (not the overall GPA). Deactivating an assignment removes that access at once; attendance and marks already recorded stay as they were. Migration `0018_teacher_portal` makes the database refuse linking a non-teacher account to a teacher record and adds indexes for the portal's queries.
-- **Dashboard** (`/teacher`): name, photo, teacher ID, designation, specialization and academic year; classes, subjects, students, today's classes, attendance sections complete today, mark sheets still to submit, upcoming examinations and published results; today's schedule (with breaks and the current period), the next periods this week, today's attendance per section with a link to take it, mark sheets to submit (with the administration's reason when a sheet was returned), and recent activity taken from the records. Notices (Feature 19) are shown as not available yet.
+- **Dashboard** (`/teacher`): name, photo, teacher ID, designation, specialization and academic year; classes, subjects, students, today's classes, attendance sections complete today, mark sheets still to submit, upcoming examinations and published results; today's schedule (with breaks and the current period), the next periods this week, today's attendance per section with a link to take it, mark sheets to submit (with the administration's reason when a sheet was returned), and recent activity taken from the records. Recent notices delivered to the teacher (Feature 19).
 - **Profile and account settings:** the teacher's own record (without salary, notes or emergency contact), with phone, email, address and photo editable; name, teacher ID, designation, employment and assignments are refused by the API. Account settings show the account and allow the account phone and the existing password change.
 - **My assignments, classes and students:** the teacher's own assignments (filters by year, type and subject; ended ones listed as history), the sections they are assigned to with subjects, class-teacher role and enrolled students, each section's attendance this year and today, and paged, searchable student lists. A student's page shows enrollment, attendance (Feature 10's calculation) and published results within the teacher's scope — no guardian contacts, fees or payments.
 - **Class routine:** the teacher's published periods (Feature 13) as a weekly timetable and today's agenda, with the breaks of the sections they teach; read-only.
 - **Attendance** (Feature 10, existing screens): take a section's attendance for today (mark all present, individual statuses and remarks, review and confirm); a session is only saved when every student has a status — nobody is marked absent automatically — and saved records are versioned, so there are no duplicates. Attendance history is limited to the teacher's sections.
 - **Examinations and marks** (Features 11 and 12): the published examinations of the teacher's classes and their timetables; marks entry for the teacher's own papers and sections only, with dynamic marking components, drafts, absent students, submission once every student has marks, and a submissions page (Draft → Submitted → Verified → Finalized, with the date and the reason when a sheet is returned). Teachers can't verify, finalize, process or publish. Teacher examination lists now honour the `from`/`to` filters.
 - **Results:** published results of the teacher's sections, exactly as the result service stored them (one failed subject makes the GPA 0.00 and grade F) — whole results for class teachers, own subjects for subject teachers. Unpublished results are never shown.
+
+### Feature 19 — Notice & Notification Management
+
+School notices and in-app notifications. **Delivery is in-app only**: there is no email, SMS, push, WhatsApp or any other external messaging. Notices are plain text (line breaks kept, markup shown as typed), so there is no file upload.
+
+- **Categories** (`/admin/notice-categories`): seeded General, Academic, Examination, Holiday, Admission, Fee, Attendance, Routine, Result, Emergency, Event and Other; administrators add, rename and deactivate them. Codes are unique (case-insensitive) and can't change once notices use the category; inactive categories can't be used for new notices. Categories are never deleted.
+- **Notices** (`/admin/notices`): title, plain-text body, category, priority (low, normal, high, urgent), optional publication and expiry time. Saving creates or updates a **draft**; nothing is ever published by saving. Drafts are edited with optimistic locking (`version`) and can be deleted; published, scheduled, cancelled and archived notices can't be edited or deleted. The management page shows statistics (total, published, drafts, scheduled, archived, deliveries, unread) and filters by status, priority, category, audience role, class/section and publication dates.
+- **Audience targeting:** one or more rules — everyone, a role, an individual active account, or an academic year, class or section with any of its students, their guardians and their teachers. Students come from current enrollments linked to active student accounts (Feature 17), guardians from active guardian links (Feature 16, so a guardian of several targeted children is reached through each link but notified once), teachers from active teacher assignments (Feature 09) with linked accounts. Invalid, mismatched (a section of another class) or duplicate rules are refused. Recipients are always resolved on the server; the count shown before publishing is the server's.
+- **Publishing:** the publish dialog shows the server's current recipient count by role and requires an explicit confirmation (`confirm: true`). Publishing runs in one transaction with a row lock and a status check, creates one notification per recipient (unique per notice and account) and records the recipient count, so a notice can't be published twice or delivered twice. A notice with no eligible recipients is refused (`NO_RECIPIENTS`).
+- **Scheduling:** a future publication time schedules the notice instead. The server publishes due notices every minute (and when inboxes are read); processing is idempotent and concurrency-safe, recipients are resolved at publication time, and scheduled notices are invisible to recipients before then. Scheduled notices can be cancelled with a reason; cancelled notices are never delivered. Published notices can be archived: they leave notice boards but stay in recipients' history and inboxes. Expired notices leave notice boards too.
+- **Delivery tracking:** each notice's eligible recipients, notifications created, read and unread counts (by role), a paged recipients list with read status (names and usernames only, no contact details), and its history (drafted, edited, scheduled, published, cancelled, archived) from the activity log.
+- **In-app notifications:** a bell in the header of every role with the unread count (refreshed on navigation, on focus and once a minute — no aggressive polling) and the latest notifications; `/notifications` lists the inbox with all/unread/read tabs and type filters, mark read/unread and mark all read. Every notification API resolves the account from the session: users can only see and change their own notifications (another account's id is "not found", user-id parameters are ignored).
+- **Portals:** the guardian, student and teacher portals' notice pages and dashboards now show the notices delivered to the account (urgent first, archived and expired under history), replacing the "not available yet" placeholders. The admin dashboard's recent-notices section is now live.
+- **System events:** in-app notifications are created, once per account (idempotent by event key), when an examination timetable is **published** (students, guardians and teachers of its classes) or a published examination is cancelled, when **results are published** (the examination's students and their guardians), when a class **routine is published** (the section's students, guardians and teachers), when **fee invoices are issued** (the student and guardians) and when a **payment is recorded** (the student and guardians; repeated submissions with the same idempotency key don't notify again). Notifications are sent after the change is committed; a failure to notify never undoes it. No other events notify (attendance, for example, does not).
+- **Permissions:** `notices:read`, `notices:manage`, `notices:publish` (administrators) and `notifications:own` (every role). Migration `0019_create_notices` adds `notice_categories`, `notices`, `notice_targets` and `notifications`.
 
 ## Getting started
 
@@ -637,7 +652,7 @@ Every `POST`, `PUT`, `PATCH` and `DELETE` request must include the header `X-Req
 | POST   | `/admin/guardian-relationships` | Admin (`guardian_links:manage`) | Link (`guardian_user_id`, `student_id`, `relationship`, `relationship_note`, `is_primary`, `verified: true`, `verification_note`) |
 | PATCH  | `/admin/guardian-relationships/:id` | Admin (`guardian_links:manage`) | Change `relationship`, `relationship_note`, `is_primary` (`version`) |
 | PATCH  | `/admin/guardian-relationships/:id/status` | Admin (`guardian_links:manage`) | Remove access (`status: inactive`, `reason`) |
-| GET    | `/guardian/dashboard` | Guardian (`guardian:portal`) | The guardian, linked children and notices status |
+| GET    | `/guardian/dashboard` | Guardian (`guardian:portal`) | The guardian, linked children and recent notices |
 | GET    | `/guardian/children` | Guardian (`guardian:portal`) | Linked children with their current enrollment |
 | GET    | `/guardian/children/:studentId`, `/profile`, `/overview`, `/photo` | Guardian (`guardian:portal`) | A linked child's profile, dashboard overview and photo |
 | GET    | `/guardian/children/:studentId/attendance`, `/attendance/summary` | Guardian (`guardian:portal`) | Attendance records (`academic_year_id`, `from`, `to`, `status`, paging) and summary |
@@ -659,7 +674,7 @@ Every `POST`, `PUT`, `PATCH` and `DELETE` request must include the header `X-Req
 | GET    | `/student/results`, `/student/results/:resultId`, `/student/report-card/:resultId` | Student (`student:portal`) | Published results (`academic_year_id`, `examination_id`, `class_id`) and report cards |
 | GET    | `/student/routine`, `/student/routine/daily` | Student (`student:portal`) | Published routine of the own section (`day` = 0–6 or `today`) |
 | GET    | `/student/fee-summary`, `/student/invoices`, `/student/invoices/:invoiceId`, `/student/payments`, `/student/receipts/:receiptId`, `/student/fee-ledger` | Student (`student:portal`) | Own fees, invoices, payments, receipts and statement |
-| GET    | `/student/notices` | Student (`student:portal`) | Notices status (Feature 19 isn't built yet) |
+| GET    | `/student/notices` | Student (`student:portal`) | Notices delivered to the student (`history`, `category_id`, `search`, paging) |
 | GET / PUT | `/student/account` | Student (`student:portal`) | Own account; update `phone` only |
 | GET    | `/teacher/dashboard` | Teacher (`teacher:portal`) | Own workspace dashboard |
 | GET / PUT | `/teacher/profile` | Teacher (`teacher:portal`) | Own record; update `phone`, `email`, `address` only |
@@ -671,8 +686,24 @@ Every `POST`, `PUT`, `PATCH` and `DELETE` request must include the header `X-Req
 | GET    | `/teacher/examinations`, `/teacher/examinations/:examinationId/timetable` | Teacher (`teacher:portal`) | Examinations of assigned classes and their timetables |
 | GET    | `/teacher/marks` | Teacher (`teacher:portal`) | Own mark sheets and their submission status (`academic_year_id`) |
 | GET    | `/teacher/results`, `/teacher/results/examinations/:examinationId/sections/:sectionId`, `/teacher/results/:resultId` | Teacher (`teacher:portal`) | Published results within the teacher's scope |
-| GET    | `/teacher/notices` | Teacher (`teacher:portal`) | Notices status (Feature 19 isn't built yet) |
+| GET    | `/teacher/notices` | Teacher (`teacher:portal`) | Notices delivered to the teacher (`history`, `category_id`, `search`, paging) |
 | GET / PUT | `/teacher/account` | Teacher (`teacher:portal`) | Own account; update `phone` only |
+| GET    | `/guardian/notices` | Guardian (`guardian:portal`) | Notices delivered to the guardian (`history`, `category_id`, `search`, paging) |
+| GET    | `/notice-categories`, `/notice-categories/:id` | Admin (`notices:read`) | Notice categories with usage counts |
+| POST / PUT | `/notice-categories`, `/notice-categories/:id` | Admin (`notices:manage`) | Create or update (`name`, `code`, `description`) |
+| PATCH  | `/notice-categories/:id/status` | Admin (`notices:manage`) | Activate or deactivate (`status`) |
+| GET    | `/notices` | Admin (`notices:read`) | Notices (`status`, `priority`, `category_id`, `role`, `academic_year_id`, `class_id`, `section_id`, `publish_from`, `publish_to`, `expires_from`, `expires_to`, `search`, paging) |
+| GET    | `/notices/statistics`, `/admin/notices/summary` | Admin (`notices:read`) | Counts by status, deliveries and unread; recent notices |
+| GET    | `/notices/:id`, `/notices/:id/history` | Admin (`notices:read`) | A notice with its audience rules; its history |
+| GET    | `/notices/:id/recipients`, `/notices/:id/delivery-summary` | Admin (`notices:read`) | Delivered accounts with read status (`read`, `role`, `search`, paging); delivery counts by role |
+| POST / PUT / DELETE | `/notices`, `/notices/:id` | Admin (`notices:manage`) | Create, update (`version`) or delete a draft (`title`, `body`, `category_id`, `priority`, `publish_at`, `expires_at`, `targets`) |
+| POST   | `/notices/:id/preview-audience` | Admin (`notices:manage`) | Server-calculated recipient count by role |
+| POST   | `/notices/:id/publish` | Admin (`notices:publish`) | Publish now, or schedule with a future `publish_at` (`confirm: true` required) |
+| POST   | `/notices/:id/cancel`, `/notices/:id/archive` | Admin (`notices:publish`) | Cancel a scheduled notice (`reason`); archive a published one |
+| GET    | `/user/notices`, `/user/notices/:id` | Every role (`notifications:own`) | Notices delivered to the signed-in account (`history`, `category_id`, `search`, paging) |
+| GET    | `/notifications`, `/notifications/:id`, `/notifications/unread-count` | Every role (`notifications:own`) | Own in-app notifications (`status` = read/unread, `type`, `from`, `to`, paging) and unread count |
+| PATCH  | `/notifications/:id/read`, `/notifications/:id/unread` | Every role (`notifications:own`) | Mark one of the account's own notifications |
+| POST   | `/notifications/mark-all-read` | Every role (`notifications:own`) | Mark all of the account's notifications read |
 
 ## Project structure
 

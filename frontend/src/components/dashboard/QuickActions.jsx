@@ -22,7 +22,7 @@ const ACTIONS = [
   { label: 'Take attendance', icon: ClipboardCheck, module: 'attendance', to: '/attendance/mark', permission: PERMISSIONS.ATTENDANCE_MARK },
   { label: 'Create examination', icon: FilePenLine, module: 'exams', to: '/examinations/new', permission: PERMISSIONS.EXAMS_CREATE },
   { label: 'Record payment', icon: Receipt, module: 'fees' },
-  { label: 'Publish notice', icon: Megaphone, module: 'notices' },
+  { label: 'Publish notice', icon: Megaphone, module: 'notices', to: '/admin/notices/new', permission: PERMISSIONS.NOTICES_MANAGE },
 ]
 
 export function QuickActions({ modules, className }) {

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Award, BellRing, CalendarCheck2, CalendarClock, Clock3, Coffee, Wallet } from 'lucide-react'
+import { ArrowRight, Award, CalendarCheck2, CalendarClock, Clock3, Coffee, Wallet } from 'lucide-react'
 import { getErrorMessage } from '../../api/client'
 import { guardianApi } from '../../api/services'
 import { AttendanceStatusBadge } from '../../components/attendance/AttendanceBadges'
 import { PaymentStatusBadge } from '../../components/finance/FinanceParts'
 import { ChildAvatar, useGuardian } from '../../components/guardian/GuardianPortal'
+import { RecentNoticesCard } from '../../components/notices/RecentNoticesCard'
 import { GradeText, PassFailBadge } from '../../components/results/ResultBadges'
 import { Card, CardHeader, EmptyState, ErrorState, Skeleton } from '../../components/ui/Display'
 import { useAuth } from '../../hooks/useAuth'
@@ -184,11 +185,7 @@ export default function GuardianDashboardPage() {
                 </ul>
               )}
             </Card>
-            <Card className="min-w-0">
-              <CardHeader title="School notices" />
-              <EmptyState icon={BellRing} title={notices?.status === 'available' ? 'No notices' : 'Notices are coming soon'}
-                description="School notices will appear here once the school starts publishing them in Classora." className="py-8" />
-            </Card>
+            <RecentNoticesCard section={notices} moreTo="/guardian/notices" />
           </div>
         </>
       )}

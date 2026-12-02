@@ -110,7 +110,7 @@ export function RecentNotices({ section, className }) {
           {section.data.map((n) => (
             <li key={n.id} className="rounded-lg border border-slate-200/80 p-3">
               <div className="flex items-start justify-between gap-2">
-                <p className="line-clamp-1 text-sm font-medium text-slate-900">{n.title}</p>
+                <Link to={`/admin/notices/${n.id}`} className="line-clamp-1 text-sm font-medium text-slate-900 hover:underline">{n.title}</Link>
                 <Badge className="bg-brand-50 text-brand-700 ring-brand-600/15 capitalize">{n.audience}</Badge>
               </div>
               <p className="mt-1 line-clamp-2 text-[13px] text-slate-500">{n.preview}</p>

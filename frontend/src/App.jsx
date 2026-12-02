@@ -108,6 +108,14 @@ const TeacherSectionResultsPage = lazy(() => import('./pages/teacher/TeacherSect
 const TeacherNoticesPage = lazy(() => import('./pages/teacher/TeacherNoticesPage'))
 const TeacherAccountPage = lazy(() => import('./pages/teacher/TeacherAccountPage'))
 const TeacherRoutinePage = lazy(() => import('./pages/teacher/TeacherRoutinePage'))
+const NotificationsPage = lazy(() => import('./pages/notifications/NotificationsPage'))
+const NotificationDetailPage = lazy(() => import('./pages/notifications/NotificationDetailPage'))
+const NoticesPage = lazy(() => import('./pages/notices/NoticesPage'))
+const NoticeViewPage = lazy(() => import('./pages/notices/NoticeViewPage'))
+const NoticeManagementPage = lazy(() => import('./pages/admin/notices/NoticeManagementPage'))
+const NoticeFormPage = lazy(() => import('./pages/admin/notices/NoticeFormPage'))
+const NoticeDetailPage = lazy(() => import('./pages/admin/notices/NoticeDetailPage'))
+const NoticeCategoriesPage = lazy(() => import('./pages/admin/notices/NoticeCategoriesPage'))
 const UsersPage = lazy(() => import('./pages/admin/UsersPage'))
 const StudentFormPage = lazy(() => import('./pages/students/StudentFormPage'))
 const StudentProfilePage = lazy(() => import('./pages/students/StudentProfilePage'))
@@ -330,6 +338,21 @@ export default function App() {
                     <Route path="results/:examId/:sectionId" element={<TeacherSectionResultsPage />} />
                     <Route path="notices" element={<TeacherNoticesPage />} />
                     <Route path="account" element={<TeacherAccountPage />} />
+                  </Route>
+                </Route>
+                <Route element={<RequireAccess permission={PERMISSIONS.NOTIFICATIONS_OWN} />}>
+                  <Route path="notifications" element={<NotificationsPage />} />
+                  <Route path="notifications/:id" element={<NotificationDetailPage />} />
+                  <Route path="notices" element={<NoticesPage />} />
+                  <Route path="notices/:id" element={<NoticeViewPage />} />
+                </Route>
+                <Route element={<RequireAccess permission={PERMISSIONS.NOTICES_READ} roles={['admin']} />}>
+                  <Route path="admin/notices" element={<NoticeManagementPage />} />
+                  <Route path="admin/notices/:id" element={<NoticeDetailPage />} />
+                  <Route path="admin/notice-categories" element={<NoticeCategoriesPage />} />
+                  <Route element={<RequireAccess permission={PERMISSIONS.NOTICES_MANAGE} />}>
+                    <Route path="admin/notices/new" element={<NoticeFormPage />} />
+                    <Route path="admin/notices/:id/edit" element={<NoticeFormPage />} />
                   </Route>
                 </Route>
                 <Route element={<RequireAccess permission={PERMISSIONS.GUARDIAN_LINKS_READ} roles={['admin']} />}>

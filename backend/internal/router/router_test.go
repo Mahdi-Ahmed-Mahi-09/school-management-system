@@ -80,8 +80,10 @@ func newTestServer(t *testing.T, loginLimit int) *testServer {
 		// The guardian portal with a repository that holds no links.
 		Guardian: service.NewGuardianService(noGuardianLinks{}, service.GuardianDeps{Students: studentSvc, Users: userSvc}, activity, time.UTC),
 		// The student portal with a repository that holds no account links.
-		StudentPortal:   service.NewStudentPortalService(noStudentAccounts{}, service.PortalDeps{Students: studentSvc, Users: userSvc}, activity, time.UTC),
-		TeacherPortal:   service.NewTeacherPortalService(noTeacherAccounts{}, service.TeacherPortalDeps{Teachers: teacherSvc, Students: studentSvc, Users: userSvc}, activity, time.UTC),
+		StudentPortal: service.NewStudentPortalService(noStudentAccounts{}, service.PortalDeps{Students: studentSvc, Users: userSvc}, activity, time.UTC),
+		TeacherPortal: service.NewTeacherPortalService(noTeacherAccounts{}, service.TeacherPortalDeps{Teachers: teacherSvc, Students: studentSvc, Users: userSvc}, activity, time.UTC),
+		// Notices with a repository where nobody has notifications.
+		Notices:         service.NewNoticeService(emptyInbox{}, activity, time.UTC),
 		Cookie:          handler.CookieConfig{Name: cookieName},
 		AllowedOrigins:  []string{"http://localhost:5173"},
 		LoginRateLimit:  loginLimit,

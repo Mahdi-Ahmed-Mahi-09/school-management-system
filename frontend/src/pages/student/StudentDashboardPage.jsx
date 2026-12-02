@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Activity, Award, BellRing, CalendarCheck2, CalendarClock, Coffee, GraduationCap, ReceiptText, School, Table2, UserCheck, Wallet } from 'lucide-react'
+import { Activity, Award, CalendarCheck2, CalendarClock, Coffee, GraduationCap, ReceiptText, School, Table2, UserCheck, Wallet } from 'lucide-react'
 import { getErrorMessage } from '../../api/client'
 import { studentApi } from '../../api/services'
 import { EnrollmentStatusBadge } from '../../components/enrollments/EnrollmentBadges'
 import { ChildAvatar } from '../../components/guardian/GuardianPortal'
 import { GradeText, PassFailBadge } from '../../components/results/ResultBadges'
 import { YearPill } from '../../components/student/StudentPortal'
+import { RecentNoticesCard } from '../../components/notices/RecentNoticesCard'
 import { Card, CardHeader, EmptyState, ErrorState, Skeleton } from '../../components/ui/Display'
 import { formatPercent } from '../../lib/attendance'
 import { ENROLLMENT_STATUS_META } from '../../lib/enrollments'
@@ -222,10 +223,7 @@ export default function StudentDashboardPage() {
             </ul>
           )}
         </Card>
-        <Card className="min-w-0">
-          <CardHeader title="Notices" action={more('/student/notices', 'Open')} />
-          <EmptyState icon={BellRing} title="Notices aren't available yet" description="School and class notices will appear here once the school starts publishing them." className="py-8" />
-        </Card>
+        <RecentNoticesCard section={d.notices} moreTo="/student/notices" />
       </div>
 
       {en && (

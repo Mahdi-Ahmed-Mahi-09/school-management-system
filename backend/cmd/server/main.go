@@ -93,6 +93,20 @@ func run() error {
 		Users: userSvc}, activityRepo, cfg.Timezone)
 	classSubjectSvc := service.NewClassSubjectService(repository.NewPostgresClassSubjectRepository(pool), classRepo, subjectRepo, activityRepo)
 
+	// Notices and in-app notifications (Feature 19). Events of other modules
+	// notify through it; the portals read their notices from it.
+	noticeSvc := service.NewNoticeService(repository.NewPostgresNoticeRepository(pool), activityRepo, cfg.Timezone)
+	for _, s := range []interface{ SetNotifier(service.EventNotifier) }{examinationSvc, resultSvc, routineSvc, financeSvc} {
+		s.SetNotifier(noticeSvc)
+	}
+	guardianSvc.SetNotices(noticeSvc)
+	studentPortalSvc.SetNotices(noticeSvc)
+	teacherPortalSvc.SetNotices(noticeSvc)
+	dashboardSvc.SetNotices(noticeSvc)
+	// Scheduled notices are published by this ticker (and, idempotently,
+	// whenever an inbox or notice list is read).
+	go noticeSvc.RunScheduler(ctx, time.Minute)
+
 	engine := router.New(router.Deps{
 		AuthService:         authSvc,
 		UserService:         userSvc,
@@ -116,6 +130,7 @@ func run() error {
 		Guardian:            guardianSvc,
 		StudentPortal:       studentPortalSvc,
 		TeacherPortal:       teacherPortalSvc,
+		Notices:             noticeSvc,
 		Cookie:              handler.CookieConfig{Name: cfg.CookieName, Secure: cfg.CookieSecure, Domain: cfg.CookieDomain},
 		AllowedOrigins:      cfg.CORSAllowedOrigins,
 		LoginRateLimit:      cfg.LoginRateLimit,

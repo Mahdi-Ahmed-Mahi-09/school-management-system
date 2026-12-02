@@ -128,6 +128,10 @@ export const PERMISSIONS = {
   STUDENT_PORTAL: 'student:portal',
   STUDENT_ACCOUNTS_MANAGE: 'student_accounts:manage',
   TEACHER_PORTAL: 'teacher:portal',
+  NOTICES_READ: 'notices:read',
+  NOTICES_MANAGE: 'notices:manage',
+  NOTICES_PUBLISH: 'notices:publish',
+  NOTIFICATIONS_OWN: 'notifications:own',
 }
 
 export const PERMISSION_LABELS = {
@@ -199,5 +203,9 @@ export const PERMISSION_LABELS = {
   'guardian_links:manage': 'Link guardian accounts to students and remove links',
   'student:portal': 'View your own academic records, attendance, examinations, results, routine and fees',
   'student_accounts:manage': 'Link student accounts to student records and remove links',
+  'notices:read': 'View all school notices, their audiences and delivery',
+  'notices:manage': 'Draft and edit notices and notice categories',
+  'notices:publish': 'Publish, schedule, cancel and archive notices',
+  'notifications:own': 'Read your own notices and in-app notifications',
   'teacher:portal': 'Use your teaching workspace: your assignments, classes, students, routine, examinations and published results',
 }

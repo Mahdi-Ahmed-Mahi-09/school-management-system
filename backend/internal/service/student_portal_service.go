@@ -35,6 +35,7 @@ type StudentPortalService struct {
 	users    *UserService
 	activity repository.ActivityRepository
 	rec      *portalRecords
+	noticeBoard
 }
 
 // PortalDeps are the services the portals read from.
@@ -466,7 +467,7 @@ type StudentDashboard struct {
 	TodayRoutine  *GuardianRoutine           `json:"today_routine"` // nil: no published routine
 	Activity      []StudentActivity          `json:"recent_activity"`
 	// Notices (Feature 19) aren't available yet; the portal says so.
-	Notices models.Section[[]any] `json:"notices"`
+	Notices models.Section[[]repository.UserNotice] `json:"notices"`
 }
 
 // Dashboard aggregates the student's home page from real records.
@@ -480,7 +481,7 @@ func (s *StudentPortalService) Dashboard(ctx context.Context, u *models.User) (*
 		return nil, err
 	}
 	out := &StudentDashboard{Student: *h, Today: s.rec.today().Format(models.DateLayout), Activity: []StudentActivity{},
-		Notices: models.Unavailable[[]any](models.ModuleNotices)}
+		Notices: s.recentNotices(ctx, u)}
 	if out.Attendance, err = s.rec.attendanceSummary(ctx, id, ""); err != nil {
 		return nil, err
 	}
@@ -527,11 +528,11 @@ func (s *StudentPortalService) Dashboard(ctx context.Context, u *models.User) (*
 }
 
 // Notices is the student's notices; Feature 19 isn't built yet.
-func (s *StudentPortalService) Notices(ctx context.Context, u *models.User) (models.Section[[]any], error) {
+func (s *StudentPortalService) Notices(ctx context.Context, u *models.User, in UserNoticesInput) (*UserNoticeList, error) {
 	if _, err := s.me(ctx, u); err != nil {
-		return models.Section[[]any]{}, err
+		return nil, err
 	}
-	return models.Unavailable[[]any](models.ModuleNotices), nil
+	return s.board(ctx, u, in)
 }
 
 // ---- account settings ----

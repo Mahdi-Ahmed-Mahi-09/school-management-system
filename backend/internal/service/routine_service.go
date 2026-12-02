@@ -187,6 +187,7 @@ type RoutineService struct {
 	activity repository.ActivityRepository
 	loc      *time.Location
 	now      func() time.Time
+	notifierHolder
 }
 
 // NewRoutineService creates a RoutineService; activity may be nil.
@@ -1144,6 +1145,7 @@ func (s *RoutineService) Publish(ctx context.Context, actor *models.User, id uui
 	}
 	s.record(ctx, actor, models.ActivityRoutinePublished, id, "Published the routine of "+routineLabel(updated),
 		map[string]any{"periods": updated.Periods, "breaks": updated.Breaks, "working_days": updated.WorkingDays})
+	s.notifyRoutine(ctx, updated)
 	return s.Get(ctx, id)
 }
 

@@ -383,7 +383,11 @@ func (s *FinanceService) GenerateInvoices(ctx context.Context, actor *models.Use
 	if err != nil {
 		return nil, err
 	}
-	return s.generate(ctx, actor, p, in.DryRun, false)
+	res, err := s.generate(ctx, actor, p, in.DryRun, false)
+	if err == nil {
+		s.notifyInvoices(ctx, res)
+	}
+	return res, err
 }
 
 // GenerateInvoice previews or generates one student's invoice.
@@ -392,7 +396,11 @@ func (s *FinanceService) GenerateInvoice(ctx context.Context, actor *models.User
 	if err != nil {
 		return nil, err
 	}
-	return s.generate(ctx, actor, p, in.DryRun, true)
+	res, err := s.generate(ctx, actor, p, in.DryRun, true)
+	if err == nil {
+		s.notifyInvoices(ctx, res)
+	}
+	return res, err
 }
 
 // ---- listing & details ----

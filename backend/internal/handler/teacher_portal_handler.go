@@ -199,10 +199,14 @@ func (h *TeacherPortalHandler) Result(c *gin.Context) {
 	reply(c, v, err, false)
 }
 
-// Notices handles GET /teacher/notices (Feature 19 isn't built yet).
+// Notices handles GET /teacher/notices: notices delivered to the teacher (Feature 19).
 func (h *TeacherPortalHandler) Notices(c *gin.Context) {
-	v, err := h.s.Notices(c.Request.Context(), middleware.CurrentUser(c))
-	reply(c, v, err, false)
+	in, ok := userNoticesInput(c)
+	if !ok {
+		return
+	}
+	res, err := h.s.Notices(c.Request.Context(), middleware.CurrentUser(c), in)
+	replyNoticeList(c, res, err)
 }
 
 // Account handles GET /teacher/account.

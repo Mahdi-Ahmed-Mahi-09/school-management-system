@@ -144,6 +144,7 @@ type ExaminationService struct {
 	activity repository.ActivityRepository
 	loc      *time.Location
 	now      func() time.Time
+	notifierHolder
 }
 
 // NewExaminationService creates an ExaminationService; activity may be nil.
@@ -1135,9 +1136,13 @@ func (s *ExaminationService) PublishCheck(ctx context.Context, id uuid.UUID) (*P
 
 // Publish publishes a complete examination timetable.
 func (s *ExaminationService) Publish(ctx context.Context, actor *models.User, id uuid.UUID) (*models.Examination, error) {
-	var report *PublishReport
+	var (
+		report    *PublishReport
+		published []models.ExamClass
+	)
 	x, err := s.repo.SetStatus(ctx, id, actor.ID, func(cur *models.Examination, classes []models.ExamClass, others []repository.OtherPaper) (*repository.ExamStatusChange, error) {
 		report = publishReport(cur, classes, others, s.today())
+		published = classes
 		if !report.Ready {
 			details := map[string]string{}
 			for i, is := range report.Issues {
@@ -1154,6 +1159,7 @@ func (s *ExaminationService) Publish(ctx context.Context, actor *models.User, id
 	s.record(ctx, actor, models.ActivityExamPublished, &x.ID,
 		fmt.Sprintf("Published the timetable of %s (%d class%s, %d papers)", examLabel(x), report.Classes, pluralES(report.Classes), report.Papers),
 		map[string]any{"classes": report.Classes, "papers": report.Papers, "warnings": len(report.Warnings)})
+	s.notifyExam(ctx, x, published, false, nil)
 	return x, nil
 }
 
@@ -1185,7 +1191,12 @@ func (s *ExaminationService) Cancel(ctx context.Context, actor *models.User, id 
 	if errs.Any() {
 		return nil, apperror.Validation(errs)
 	}
-	x, err := s.repo.SetStatus(ctx, id, actor.ID, func(cur *models.Examination, _ []models.ExamClass, _ []repository.OtherPaper) (*repository.ExamStatusChange, error) {
+	var (
+		announced bool
+		classes   []models.ExamClass
+	)
+	x, err := s.repo.SetStatus(ctx, id, actor.ID, func(cur *models.Examination, cls []models.ExamClass, _ []repository.OtherPaper) (*repository.ExamStatusChange, error) {
+		announced, classes = cur.Status == models.ExamPublished, cls
 		if cur.Status.Closed() {
 			return nil, apperror.Conflict("INVALID_STATUS_CHANGE", fmt.Sprintf("This examination is already %s.", cur.Status), nil)
 		}
@@ -1195,6 +1206,9 @@ func (s *ExaminationService) Cancel(ctx context.Context, actor *models.User, id 
 		return nil, mapExamRepoError(err)
 	}
 	s.record(ctx, actor, models.ActivityExamCancelled, &x.ID, "Cancelled examination "+examLabel(x), map[string]any{"reason": *reason})
+	if announced { // drafts were never announced, so nobody is told about cancelling one
+		s.notifyExam(ctx, x, classes, true, reason)
+	}
 	return x, nil
 }
 

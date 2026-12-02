@@ -39,6 +39,7 @@ type GuardianService struct {
 	users       *UserService
 	activity    repository.ActivityRepository
 	rec         *portalRecords
+	noticeBoard
 }
 
 // GuardianDeps are the services the portal reads from.
@@ -353,7 +354,7 @@ type GuardianDashboard struct {
 	Children []models.Child `json:"children"`
 	Today    string         `json:"today"`
 	// Notices (Feature 19) aren't available yet; the portal says so.
-	Notices models.Section[[]any] `json:"notices"`
+	Notices models.Section[[]repository.UserNotice] `json:"notices"`
 }
 
 // Dashboard is the guardian's home page data.
@@ -363,7 +364,7 @@ func (s *GuardianService) Dashboard(ctx context.Context, guardian *models.User) 
 		return nil, err
 	}
 	return &GuardianDashboard{Guardian: guardian.ToDTO(), Children: children, Today: s.rec.today().Format(models.DateLayout),
-		Notices: models.Unavailable[[]any](models.ModuleNotices)}, nil
+		Notices: s.recentNotices(ctx, guardian)}, nil
 }
 
 // ---- guardian profile ----
@@ -612,4 +613,13 @@ func (s *GuardianService) SetLinkStatus(ctx context.Context, actor *models.User,
 	s.record(ctx, actor, models.ActivityGuardianUnlinked, id, fmt.Sprintf("Removed %s's access to %s (%s)", l.Guardian.FullName, l.Student.FullName, l.Student.AdmissionNumber),
 		map[string]any{"reason": reason})
 	return l, nil
+}
+
+// Notices is the guardian's notice board: notices delivered to their own
+// account (including those for their linked children's classes).
+func (s *GuardianService) Notices(ctx context.Context, guardian *models.User, in UserNoticesInput) (*UserNoticeList, error) {
+	if guardian == nil || guardian.Role != models.RoleGuardian {
+		return nil, apperror.Forbidden("Only guardian accounts can use the guardian portal.")
+	}
+	return s.board(ctx, guardian, in)
 }

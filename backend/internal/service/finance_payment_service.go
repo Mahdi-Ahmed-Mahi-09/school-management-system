@@ -223,6 +223,7 @@ func (s *FinanceService) RecordPayment(ctx context.Context, actor *models.User, 
 	if !duplicate {
 		s.record(ctx, actor, models.ActivityPaymentRecorded, "payment", id, fmt.Sprintf("Recorded payment %s from %s: %s BDT (%s)", p.Number, p.Student.FullName, p.Amount, p.Method.Label()),
 			map[string]any{"receipt": p.ReceiptNumber, "invoices": len(allocs), "status": p.Status})
+		s.notifyPayment(ctx, p)
 	}
 	return &PaymentResult{Payment: p, Duplicate: duplicate}, nil
 }

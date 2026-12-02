@@ -45,6 +45,7 @@ type FinanceService struct {
 	activity repository.ActivityRepository
 	loc      *time.Location
 	now      func() time.Time
+	notifierHolder
 }
 
 // NewFinanceService creates a FinanceService; activity may be nil.

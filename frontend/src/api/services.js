@@ -558,6 +558,55 @@ export const teacherApi = {
   updateAccount: (payload) => api.put('/teacher/account', payload).then(unwrap),
 }
 
+/** Administrators: notice categories (Feature 19). */
+export const noticeCategoriesApi = {
+  list: (params) => api.get('/notice-categories', { params }).then(unwrap),
+  get: (id) => api.get(`/notice-categories/${id}`).then(unwrap),
+  create: (payload) => api.post('/notice-categories', payload).then(unwrap),
+  update: (id, payload) => api.put(`/notice-categories/${id}`, payload).then(unwrap),
+  setStatus: (id, status) => api.patch(`/notice-categories/${id}/status`, { status }).then(unwrap),
+}
+
+/** Administrators: official notices. Saving never publishes. */
+export const noticesApi = {
+  /** Resolves to `{ notices, meta }`. */
+  list: (params, { signal } = {}) => api.get('/notices', { params, signal }).then(page('notices')),
+  stats: () => api.get('/notices/statistics').then(unwrap),
+  summary: () => api.get('/admin/notices/summary').then(unwrap),
+  get: (id) => api.get(`/notices/${id}`).then(unwrap),
+  create: (payload) => api.post('/notices', payload).then(unwrap),
+  update: (id, payload) => api.put(`/notices/${id}`, payload).then(unwrap),
+  remove: (id) => api.delete(`/notices/${id}`).then(unwrap),
+  previewAudience: (id) => api.post(`/notices/${id}/preview-audience`).then(unwrap),
+  /** Publishes now, or schedules when `publish_at` is in the future. `confirm: true` is required. */
+  publish: (id, payload) => api.post(`/notices/${id}/publish`, { confirm: true, ...payload }).then(unwrap),
+  cancel: (id, reason) => api.post(`/notices/${id}/cancel`, { reason }).then(unwrap),
+  archive: (id) => api.post(`/notices/${id}/archive`).then(unwrap),
+  /** Resolves to `{ recipients, meta }` (`read`, `role`, `search`, paging). */
+  recipients: (id, params) => api.get(`/notices/${id}/recipients`, { params }).then(page('recipients')),
+  delivery: (id) => api.get(`/notices/${id}/delivery-summary`).then(unwrap),
+  history: (id) => api.get(`/notices/${id}/history`).then(unwrap),
+}
+
+/** Every role: notices delivered to the signed-in account. */
+export const userNoticesApi = {
+  /** Resolves to `{ notices, meta }` (`history`, `category_id`, `search`, paging). */
+  list: (params, { signal } = {}) => api.get('/user/notices', { params, signal }).then(page('notices')),
+  get: (id) => api.get(`/user/notices/${id}`).then(unwrap),
+}
+
+/** Every role: the signed-in account's in-app notifications. */
+export const notificationsApi = {
+  /** Resolves to `{ notifications, meta, unread }` (`status` = all|read|unread, `type`, `from`, `to`, paging). */
+  list: (params, { signal } = {}) =>
+    api.get('/notifications', { params, signal }).then((res) => ({ notifications: res.data.data, meta: res.data.meta, unread: res.data.unread })),
+  unreadCount: () => api.get('/notifications/unread-count').then((res) => res.data.data.unread),
+  get: (id) => api.get(`/notifications/${id}`).then(unwrap),
+  markRead: (id) => api.patch(`/notifications/${id}/read`).then(unwrap),
+  markUnread: (id) => api.patch(`/notifications/${id}/unread`).then(unwrap),
+  markAllRead: () => api.post('/notifications/mark-all-read').then(unwrap),
+}
+
 /** Administrators: a student record's login account (Feature 17). */
 export const studentAccountsApi = {
   /** `{ student, account, linked_at, linked_by, verification_note }`; `account` is null when unlinked. */
