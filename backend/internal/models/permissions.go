@@ -136,6 +136,11 @@ const (
 	// student records after verifying them.
 	PermStudentPortal         Permission = "student:portal"
 	PermStudentAccountsManage Permission = "student_accounts:manage"
+
+	// Teacher portal: teachers read their own assignments, classes,
+	// students, routine, examinations and published results, limited to
+	// their active assignments (Feature 09).
+	PermTeacherPortal Permission = "teacher:portal"
 )
 
 // selfService permissions are granted to every authenticated role.
@@ -223,13 +228,16 @@ var guardianPortal = []Permission{PermGuardianPortal}
 // studentPortal lets students view their own records.
 var studentPortal = []Permission{PermStudentPortal}
 
+// teacherPortal lets teachers use their own portal.
+var teacherPortal = []Permission{PermTeacherPortal}
+
 // teaching permissions let teachers take attendance for their own sections.
 var teaching = []Permission{PermAttendanceRead, PermAttendanceMark, PermExamTimetablesRead, PermMarksEnter, PermRoutineScheduleOwn}
 
 // rolePermissions is the single source of truth for role-based access control.
 var rolePermissions = map[Role][]Permission{
 	RoleAdmin:    concat(selfService, teaching, userAdministration),
-	RoleTeacher:  concat(selfService, teaching),
+	RoleTeacher:  concat(selfService, teaching, teacherPortal),
 	RoleStudent:  concat(selfService, studentPortal),
 	RoleGuardian: concat(selfService, guardianPortal),
 }

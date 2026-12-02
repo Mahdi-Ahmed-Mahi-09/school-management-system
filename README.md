@@ -342,6 +342,19 @@ A portal where students follow their own attendance, examinations, published res
 - **Account settings:** account details, the account phone, and the existing password change (current password required). Role, username, email and the linked record can't be changed.
 - **Notices:** Feature 19 isn't built yet, so the portal shows that notices aren't available rather than inventing any.
 
+### Feature 18 — Teacher Portal
+
+A teaching workspace for teachers, built on the existing sign-in (Feature 01, role `teacher`), teacher records and their account link (Feature 04, `teachers.user_id`, set by administrators) and teacher assignments (Feature 09). Attendance marking and marks entry are not duplicated: the portal sends teachers to the existing Feature 10 and Feature 12 screens, whose services already limit teachers to the sections and papers they are assigned to.
+
+- **Access control:** no teacher-portal route takes a teacher id. Every request resolves the teacher record linked to the signed-in account and the teacher's **active** assignments; an account with no linked record gets `403 TEACHER_RECORD_NOT_LINKED`, an inactive record `403 TEACHER_RECORD_INACTIVE`, a deactivated account is refused on its next request. Sections outside the assignments are `403 SECTION_NOT_ASSIGNED`; students and results outside them are "not found". A class teacher sees the whole section's published results; a subject teacher only their own subjects' marks and grades (not the overall GPA). Deactivating an assignment removes that access at once; attendance and marks already recorded stay as they were. Migration `0018_teacher_portal` makes the database refuse linking a non-teacher account to a teacher record and adds indexes for the portal's queries.
+- **Dashboard** (`/teacher`): name, photo, teacher ID, designation, specialization and academic year; classes, subjects, students, today's classes, attendance sections complete today, mark sheets still to submit, upcoming examinations and published results; today's schedule (with breaks and the current period), the next periods this week, today's attendance per section with a link to take it, mark sheets to submit (with the administration's reason when a sheet was returned), and recent activity taken from the records. Notices (Feature 19) are shown as not available yet.
+- **Profile and account settings:** the teacher's own record (without salary, notes or emergency contact), with phone, email, address and photo editable; name, teacher ID, designation, employment and assignments are refused by the API. Account settings show the account and allow the account phone and the existing password change.
+- **My assignments, classes and students:** the teacher's own assignments (filters by year, type and subject; ended ones listed as history), the sections they are assigned to with subjects, class-teacher role and enrolled students, each section's attendance this year and today, and paged, searchable student lists. A student's page shows enrollment, attendance (Feature 10's calculation) and published results within the teacher's scope — no guardian contacts, fees or payments.
+- **Class routine:** the teacher's published periods (Feature 13) as a weekly timetable and today's agenda, with the breaks of the sections they teach; read-only.
+- **Attendance** (Feature 10, existing screens): take a section's attendance for today (mark all present, individual statuses and remarks, review and confirm); a session is only saved when every student has a status — nobody is marked absent automatically — and saved records are versioned, so there are no duplicates. Attendance history is limited to the teacher's sections.
+- **Examinations and marks** (Features 11 and 12): the published examinations of the teacher's classes and their timetables; marks entry for the teacher's own papers and sections only, with dynamic marking components, drafts, absent students, submission once every student has marks, and a submissions page (Draft → Submitted → Verified → Finalized, with the date and the reason when a sheet is returned). Teachers can't verify, finalize, process or publish. Teacher examination lists now honour the `from`/`to` filters.
+- **Results:** published results of the teacher's sections, exactly as the result service stored them (one failed subject makes the GPA 0.00 and grade F) — whole results for class teachers, own subjects for subject teachers. Unpublished results are never shown.
+
 ## Getting started
 
 ### 1. Database
@@ -648,6 +661,18 @@ Every `POST`, `PUT`, `PATCH` and `DELETE` request must include the header `X-Req
 | GET    | `/student/fee-summary`, `/student/invoices`, `/student/invoices/:invoiceId`, `/student/payments`, `/student/receipts/:receiptId`, `/student/fee-ledger` | Student (`student:portal`) | Own fees, invoices, payments, receipts and statement |
 | GET    | `/student/notices` | Student (`student:portal`) | Notices status (Feature 19 isn't built yet) |
 | GET / PUT | `/student/account` | Student (`student:portal`) | Own account; update `phone` only |
+| GET    | `/teacher/dashboard` | Teacher (`teacher:portal`) | Own workspace dashboard |
+| GET / PUT | `/teacher/profile` | Teacher (`teacher:portal`) | Own record; update `phone`, `email`, `address` only |
+| GET / PUT / DELETE | `/teacher/photo` | Teacher (`teacher:portal`) | Own photo |
+| GET    | `/teacher/my-assignments`, `/teacher/my-classes`, `/teacher/my-subjects` | Teacher (`teacher:portal`) | Own assignments (`academic_year_id`, `class_id`, `section_id`, `subject_id`, `assignment_type`, `status`), sections and subjects |
+| GET    | `/teacher/my-students`, `/teacher/classes/:classId/sections/:sectionId`, `.../students` | Teacher (`teacher:portal`) | Students of assigned sections (`section_id`, `search`, `status`, paging) and section overview |
+| GET    | `/teacher/students/:studentId`, `/teacher/students/:studentId/photo` | Teacher (`teacher:portal`) | A student of an assigned section |
+| GET    | `/teacher/routine`, `/teacher/routine/daily` | Teacher (`teacher:portal`) | Published teaching schedule with breaks (`academic_year_id`, `day` = 0–6 or `today`) |
+| GET    | `/teacher/examinations`, `/teacher/examinations/:examinationId/timetable` | Teacher (`teacher:portal`) | Examinations of assigned classes and their timetables |
+| GET    | `/teacher/marks` | Teacher (`teacher:portal`) | Own mark sheets and their submission status (`academic_year_id`) |
+| GET    | `/teacher/results`, `/teacher/results/examinations/:examinationId/sections/:sectionId`, `/teacher/results/:resultId` | Teacher (`teacher:portal`) | Published results within the teacher's scope |
+| GET    | `/teacher/notices` | Teacher (`teacher:portal`) | Notices status (Feature 19 isn't built yet) |
+| GET / PUT | `/teacher/account` | Teacher (`teacher:portal`) | Own account; update `phone` only |
 
 ## Project structure
 

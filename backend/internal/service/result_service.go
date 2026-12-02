@@ -1618,3 +1618,26 @@ func (s *ResultService) StudentResults(ctx context.Context, studentID uuid.UUID)
 	}
 	return items, nil
 }
+
+// PublishedResults returns an examination's stored overall results that
+// are published, each with its stored subject results (Feature 18: the
+// teacher portal). Nothing is calculated here; unpublished results are left
+// out.
+func (s *ResultService) PublishedResults(ctx context.Context, examID uuid.UUID) ([]models.ExamResult, error) {
+	rc, err := s.repo.ExamContext(ctx, examID)
+	if errors.Is(err, repository.ErrNotFound) {
+		return nil, errExamNotFound
+	}
+	if err != nil {
+		return nil, apperror.Internal(err)
+	}
+	out := []models.ExamResult{}
+	for _, r := range rc.Results {
+		if r.PublishedAt == nil {
+			continue
+		}
+		r.SubjectResults = append([]models.SubjectResult{}, rc.SubjectResults[r.EnrollmentID]...)
+		out = append(out, r)
+	}
+	return out, nil
+}

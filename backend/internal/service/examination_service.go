@@ -1270,7 +1270,8 @@ func (s *ExaminationService) TeacherExams(ctx context.Context, actor *models.Use
 		}
 	}
 	errs := validation.Errors{}
-	f := repository.ExamFilter{AcademicYearID: optionalID(errs, "academic_year_id", in.AcademicYearID), Search: strings.TrimSpace(in.Search)}
+	f := repository.ExamFilter{AcademicYearID: optionalID(errs, "academic_year_id", in.AcademicYearID), Search: strings.TrimSpace(in.Search),
+		From: optionalDate(errs, "from", in.From), To: optionalDate(errs, "to", in.To)}
 	if in.Status != "" {
 		st, ok := models.ParseExamStatus(in.Status)
 		if !ok || st == models.ExamDraft {

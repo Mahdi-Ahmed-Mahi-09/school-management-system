@@ -88,6 +88,9 @@ func run() error {
 		Results: resultSvc, Routines: routineSvc, Finance: financeSvc, Users: userSvc}
 	guardianSvc := service.NewGuardianService(repository.NewPostgresGuardianRepository(pool), portalDeps, activityRepo, cfg.Timezone)
 	studentPortalSvc := service.NewStudentPortalService(repository.NewPostgresStudentPortalRepository(pool), portalDeps, activityRepo, cfg.Timezone)
+	teacherPortalSvc := service.NewTeacherPortalService(repository.NewPostgresTeacherPortalRepository(pool), service.TeacherPortalDeps{Teachers: teacherSvc,
+		Students: studentSvc, Assignments: teacherAssignmentSvc, Attendance: attendanceSvc, Exams: examinationSvc, Results: resultSvc, Routines: routineSvc,
+		Users: userSvc}, activityRepo, cfg.Timezone)
 	classSubjectSvc := service.NewClassSubjectService(repository.NewPostgresClassSubjectRepository(pool), classRepo, subjectRepo, activityRepo)
 
 	engine := router.New(router.Deps{
@@ -112,6 +115,7 @@ func run() error {
 		Finance:             financeSvc,
 		Guardian:            guardianSvc,
 		StudentPortal:       studentPortalSvc,
+		TeacherPortal:       teacherPortalSvc,
 		Cookie:              handler.CookieConfig{Name: cfg.CookieName, Secure: cfg.CookieSecure, Domain: cfg.CookieDomain},
 		AllowedOrigins:      cfg.CORSAllowedOrigins,
 		LoginRateLimit:      cfg.LoginRateLimit,

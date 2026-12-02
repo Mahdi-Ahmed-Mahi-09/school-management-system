@@ -519,6 +519,45 @@ export const studentApi = {
   updateAccount: (payload) => api.put('/student/account', payload).then(unwrap),
 }
 
+/**
+ * Teacher portal (Feature 18): the signed-in teacher's own workspace. No
+ * call takes a teacher id. Attendance and marks use attendanceApi and
+ * resultsApi, which the server already limits to the teacher's sections.
+ */
+export const teacherApi = {
+  dashboard: () => api.get('/teacher/dashboard').then(unwrap),
+  profile: () => api.get('/teacher/profile').then(unwrap),
+  /** Only `phone`, `email`, `address`. */
+  updateProfile: (payload) => api.put('/teacher/profile', payload).then(unwrap),
+  uploadPhoto: (blob) => {
+    const form = new FormData()
+    form.append('photo', blob, 'photo.jpg')
+    return api.put('/teacher/photo', form, { headers: { 'Content-Type': undefined } }).then(unwrap)
+  },
+  removePhoto: () => api.delete('/teacher/photo').then(unwrap),
+  /** `academic_year_id`, `class_id`, `section_id`, `subject_id`, `assignment_type`, `status`. */
+  assignments: (params) => api.get('/teacher/my-assignments', { params }).then(unwrap),
+  classes: () => api.get('/teacher/my-classes').then(unwrap),
+  subjects: () => api.get('/teacher/my-subjects').then(unwrap),
+  /** Resolves to `{ students, meta }` (`section_id`, `search`, `status`, paging). */
+  students: (params, { signal } = {}) => api.get('/teacher/my-students', { params, signal }).then(page('students')),
+  section: (classId, sectionId) => api.get(`/teacher/classes/${classId}/sections/${sectionId}`).then(unwrap),
+  student: (studentId) => api.get(`/teacher/students/${studentId}`).then(unwrap),
+  routine: (params) => api.get('/teacher/routine', { params }).then(unwrap),
+  /** Resolves to `{ exams, meta, note }`. */
+  examinations: (params) => api.get('/teacher/examinations', { params }).then((res) => ({ exams: res.data.data, meta: res.data.meta, note: res.data.note })),
+  timetable: (examId) => api.get(`/teacher/examinations/${examId}/timetable`).then(unwrap),
+  /** The teacher's mark sheets grouped by examination. */
+  marks: (params) => api.get('/teacher/marks', { params }).then(unwrap),
+  results: (params) => api.get('/teacher/results', { params }).then(unwrap),
+  sectionResults: (examId, sectionId) => api.get(`/teacher/results/examinations/${examId}/sections/${sectionId}`).then(unwrap),
+  result: (resultId) => api.get(`/teacher/results/${resultId}`).then(unwrap),
+  notices: () => api.get('/teacher/notices').then(unwrap),
+  account: () => api.get('/teacher/account').then(unwrap),
+  /** Only `phone`. */
+  updateAccount: (payload) => api.put('/teacher/account', payload).then(unwrap),
+}
+
 /** Administrators: a student record's login account (Feature 17). */
 export const studentAccountsApi = {
   /** `{ student, account, linked_at, linked_by, verification_note }`; `account` is null when unlinked. */

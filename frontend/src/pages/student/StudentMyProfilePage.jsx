@@ -4,11 +4,11 @@ import { Info, Mail, MapPin, Phone, Save } from 'lucide-react'
 import { applyFieldErrors, getErrorMessage } from '../../api/client'
 import { studentApi } from '../../api/services'
 import { EnrollmentStatusBadge } from '../../components/enrollments/EnrollmentBadges'
+import { OwnPhotoCard } from '../../components/portal/OwnPhotoCard'
 import { useStudent } from '../../components/student/StudentPortal'
 import { Button } from '../../components/ui/Button'
 import { Alert, Card, CardHeader, ErrorState, PageHeader, Skeleton } from '../../components/ui/Display'
 import { Input } from '../../components/ui/Field'
-import { PhotoPicker } from '../../components/ui/PhotoPicker'
 import { TextArea } from '../../components/ui/Sections'
 import { useToast } from '../../components/ui/Toast'
 import { formatDate } from '../../lib/utils'
@@ -64,37 +64,6 @@ function ContactForm({ p, onSaved }) {
   )
 }
 
-/** Uploads or removes the student's own photo (resized in the browser). */
-function PhotoCard({ p, onSaved }) {
-  const toast = useToast()
-  const [photo, setPhoto] = useState({ blob: null, remove: false })
-  const [busy, setBusy] = useState(false)
-  const save = async () => {
-    setBusy(true)
-    try {
-      const saved = photo.blob ? await studentApi.uploadPhoto(photo.blob) : await studentApi.removePhoto()
-      setPhoto({ blob: null, remove: false })
-      toast.success(photo.blob ? 'Photo updated' : 'Photo removed')
-      onSaved(saved)
-    } catch (err) {
-      toast.error("Couldn't update your photo", getErrorMessage(err))
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <Card className="p-5 sm:p-6">
-      <PhotoPicker record={p} fullName={p.full_name} label="Profile photo" value={photo} onChange={setPhoto} disabled={busy} />
-      {(photo.blob || photo.remove) && (
-        <div className="mt-4 flex justify-end gap-2">
-          <Button variant="secondary" size="sm" onClick={() => setPhoto({ blob: null, remove: false })} disabled={busy}>Cancel</Button>
-          <Button size="sm" loading={busy} onClick={save}>{photo.blob ? 'Save photo' : 'Remove photo'}</Button>
-        </div>
-      )}
-    </Card>
-  )
-}
-
 /** The student's own record: personal, academic and guardian details. */
 export default function StudentMyProfilePage() {
   const { reload } = useStudent()
@@ -118,7 +87,7 @@ export default function StudentMyProfilePage() {
       </Alert>
       <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
         <div className="space-y-6">
-          <PhotoCard p={p} onSaved={saved} />
+          <OwnPhotoCard person={p} api={studentApi} onSaved={saved} />
           <Card>
             <CardHeader title="Guardian" description="As recorded by the school." />
             <Facts items={[['Name', p.guardian.name], ['Relationship', p.guardian.relation], ['Phone', p.guardian.phone], ["Father's name", p.father_name], ["Mother's name", p.mother_name]]} />

@@ -127,6 +127,7 @@ export const PERMISSIONS = {
   GUARDIAN_LINKS_MANAGE: 'guardian_links:manage',
   STUDENT_PORTAL: 'student:portal',
   STUDENT_ACCOUNTS_MANAGE: 'student_accounts:manage',
+  TEACHER_PORTAL: 'teacher:portal',
 }
 
 export const PERMISSION_LABELS = {
@@ -198,4 +199,5 @@ export const PERMISSION_LABELS = {
   'guardian_links:manage': 'Link guardian accounts to students and remove links',
   'student:portal': 'View your own academic records, attendance, examinations, results, routine and fees',
   'student_accounts:manage': 'Link student accounts to student records and remove links',
+  'teacher:portal': 'Use your teaching workspace: your assignments, classes, students, routine, examinations and published results',
 }

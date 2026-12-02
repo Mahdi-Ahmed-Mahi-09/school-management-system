@@ -59,6 +59,18 @@ func TestRolePermissions(t *testing.T) {
 	if !RoleAdmin.Can(PermStudentAccountsManage) || RoleTeacher.Can(PermStudentAccountsManage) || RoleGuardian.Can(PermStudentAccountsManage) {
 		t.Error("only administrators link student accounts")
 	}
+	// Feature 18: only teachers use the teacher portal.
+	for _, role := range Roles {
+		if role.Can(PermTeacherPortal) != (role == RoleTeacher) {
+			t.Errorf("%s: teacher:portal = %v", role, role.Can(PermTeacherPortal))
+		}
+	}
+	for _, p := range []Permission{PermMarksVerify, PermMarksConfigure, PermResultsProcess, PermResultsPublish, PermExamsPublish, PermRoutinesManage,
+		PermRoutinesPublish, PermTeacherAssignmentsUpdate, PermFinanceRead, PermFinanceCollect, PermStudentsUpdate, PermEnrollmentsUpdate, PermAttendanceCorrect} {
+		if RoleTeacher.Can(p) {
+			t.Errorf("teacher must not have %s", p)
+		}
+	}
 	if Role("superuser").Can(PermUsersRead) {
 		t.Error("unknown role must have no permissions")
 	}

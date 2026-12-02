@@ -179,3 +179,7 @@ const (
 	ActivityTeacherPhotoUpdated = "teacher.photo_updated"
 	ActivityTeacherPhotoRemoved = "teacher.photo_removed"
 )
+
+// ActivityTeacherContactUpdated is logged when a teacher changes their own
+// contact details in the teacher portal (Feature 18).
+const ActivityTeacherContactUpdated = "teacher.contact_self_updated"

@@ -45,6 +45,7 @@ type Deps struct {
 	Finance             *service.FinanceService
 	Guardian            *service.GuardianService
 	StudentPortal       *service.StudentPortalService
+	TeacherPortal       *service.TeacherPortalService
 	Cookie              handler.CookieConfig
 	AllowedOrigins      []string
 	LoginRateLimit      int
@@ -91,6 +92,7 @@ func New(d Deps) *gin.Engine {
 	finH := handler.NewFinanceHandler(d.Finance)
 	guardianH := handler.NewGuardianHandler(d.Guardian)
 	studentPortalH := handler.NewStudentPortalHandler(d.StudentPortal)
+	teacherPortalH := handler.NewTeacherPortalHandler(d.TeacherPortal)
 	resultH := handler.NewResultHandler(d.Results)
 	loginLimiter := middleware.NewRateLimiter(d.LoginRateLimit, d.LoginRateWindow)
 
@@ -206,6 +208,40 @@ func New(d Deps) *gin.Engine {
 	me.GET("/notices", studentPortalH.Notices)
 	me.GET("/account", studentPortalH.Account)
 	me.PUT("/account", studentPortalH.UpdateAccount)
+
+	// Teacher portal (Feature 18): teacher role AND the portal permission.
+	// No route takes a teacher id: every request resolves the teacher linked
+	// to the signed-in account and their ACTIVE assignments (Feature 09).
+	// Attendance marking (/attendance/...) and marks entry and submission
+	// (/mark-entry/..., /examination-schedules/:id/marks...) stay in Features
+	// 10 and 12, whose services already limit teachers to their sections and
+	// papers; this group adds the read-only workspace around them.
+	tp := protected.Group("/teacher", middleware.RequireRoles(models.RoleTeacher), middleware.RequirePermission(models.PermTeacherPortal))
+	tp.GET("/dashboard", teacherPortalH.Dashboard)
+	tp.GET("/profile", teacherPortalH.Profile)
+	tp.PUT("/profile", teacherPortalH.UpdateProfile)
+	tp.GET("/photo", teacherPortalH.Photo)
+	tp.PUT("/photo", teacherPortalH.UploadPhoto)
+	tp.DELETE("/photo", teacherPortalH.RemovePhoto)
+	tp.GET("/my-assignments", teacherPortalH.MyAssignments)
+	tp.GET("/my-classes", teacherPortalH.MyClasses)
+	tp.GET("/my-subjects", teacherPortalH.MySubjects)
+	tp.GET("/my-students", teacherPortalH.MyStudents)
+	tp.GET("/classes/:classId/sections/:sectionId", teacherPortalH.Section)
+	tp.GET("/classes/:classId/sections/:sectionId/students", teacherPortalH.SectionStudents)
+	tp.GET("/students/:studentId", teacherPortalH.Student)
+	tp.GET("/students/:studentId/photo", teacherPortalH.StudentPhoto)
+	tp.GET("/routine", teacherPortalH.Routine)
+	tp.GET("/routine/daily", teacherPortalH.DailyRoutine)
+	tp.GET("/examinations", teacherPortalH.Examinations)
+	tp.GET("/examinations/:examinationId/timetable", teacherPortalH.Timetable)
+	tp.GET("/marks", teacherPortalH.Marks)
+	tp.GET("/results", teacherPortalH.Results)
+	tp.GET("/results/examinations/:examinationId/sections/:sectionId", teacherPortalH.SectionResults)
+	tp.GET("/results/:resultId", teacherPortalH.Result)
+	tp.GET("/notices", teacherPortalH.Notices)
+	tp.GET("/account", teacherPortalH.Account)
+	tp.PUT("/account", teacherPortalH.UpdateAccount)
 
 	// Student management: admin role AND the specific permission are both required.
 	students := protected.Group("/students", middleware.RequireRoles(models.RoleAdmin))

@@ -125,6 +125,7 @@ export default function DashboardPage() {
   const { can } = useAuth()
   if (can(PERMISSIONS.GUARDIAN_PORTAL)) return <Navigate to="/guardian" replace />
   if (can(PERMISSIONS.STUDENT_PORTAL)) return <Navigate to="/student" replace />
+  if (can(PERMISSIONS.TEACHER_PORTAL)) return <Navigate to="/teacher" replace />
   if (can(PERMISSIONS.DASHBOARD_ADMIN)) {
     return (
       <Suspense fallback={<DashboardSkeleton />}>

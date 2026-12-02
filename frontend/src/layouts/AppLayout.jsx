@@ -14,11 +14,22 @@ const NAV_SECTIONS = [
   {
     label: 'Overview',
     items: [
-      { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true, roles: ['admin', 'teacher'] },
+      { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true, roles: ['admin'] },
+      { to: '/teacher', label: 'Dashboard', icon: LayoutDashboard, end: true, roles: ['teacher'], permission: PERMISSIONS.TEACHER_PORTAL },
       { to: '/guardian', label: 'Home', icon: LayoutDashboard, end: true, roles: ['guardian'] },
       { to: '/student', label: 'Dashboard', icon: LayoutDashboard, end: true, roles: ['student'], permission: PERMISSIONS.STUDENT_PORTAL },
-      { to: '/profile', label: 'My profile', icon: UserRound, permission: PERMISSIONS.PROFILE_READ, roles: ['admin', 'teacher', 'guardian'] },
+      { to: '/profile', label: 'My profile', icon: UserRound, permission: PERMISSIONS.PROFILE_READ, roles: ['admin', 'guardian'] },
+      { to: '/teacher/profile', label: 'My profile', icon: UserRound, permission: PERMISSIONS.TEACHER_PORTAL, roles: ['teacher'] },
       { to: '/student/profile', label: 'My profile', icon: UserRound, permission: PERMISSIONS.STUDENT_PORTAL, roles: ['student'] },
+    ],
+  },
+  {
+    label: 'Teaching',
+    items: [
+      { to: '/teacher/assignments', label: 'My assignments', icon: BookUser, permission: PERMISSIONS.TEACHER_PORTAL, roles: ['teacher'] },
+      { to: '/teacher/classes', label: 'My classes', icon: LayoutGrid, permission: PERMISSIONS.TEACHER_PORTAL, roles: ['teacher'] },
+      { to: '/teacher/students', label: 'My students', icon: GraduationCap, permission: PERMISSIONS.TEACHER_PORTAL, roles: ['teacher'] },
+      { to: '/teacher/routine', label: 'Class routine', icon: CalendarDays, permission: PERMISSIONS.TEACHER_PORTAL, roles: ['teacher'] },
     ],
   },
   {
@@ -51,7 +62,6 @@ const NAV_SECTIONS = [
       { to: '/routines', label: 'Class routines', icon: Table2, permission: PERMISSIONS.ROUTINES_READ, end: true },
       { to: '/routines/teachers', label: 'Teacher schedules', icon: UsersRound, permission: PERMISSIONS.ROUTINES_READ },
       { to: '/routines/daily', label: 'Daily routine', icon: Clock3, permission: PERMISSIONS.ROUTINES_READ },
-      { to: '/my-routine', label: 'My routine', icon: CalendarDays, permission: PERMISSIONS.ROUTINES_VIEW_OWN, roles: ['teacher'] },
     ],
   },
   {
@@ -61,6 +71,8 @@ const NAV_SECTIONS = [
       { to: '/exam-timetables', label: 'Exam timetables', icon: CalendarClock, permission: PERMISSIONS.EXAM_TIMETABLES_READ },
       { to: '/marks', label: 'Marks entry', icon: NotebookPen, permission: PERMISSIONS.MARKS_ENTER },
       { to: '/results', label: 'Marks & results', icon: Award, permission: PERMISSIONS.RESULTS_READ, end: true },
+      { to: '/teacher/marks', label: 'Marks submissions', icon: ListChecks, permission: PERMISSIONS.TEACHER_PORTAL, roles: ['teacher'] },
+      { to: '/teacher/results', label: 'Results', icon: Award, permission: PERMISSIONS.TEACHER_PORTAL, roles: ['teacher'] },
     ],
   },
   {
@@ -108,6 +120,13 @@ const NAV_SECTIONS = [
       { to: '/student/fees', label: 'Fees & payments', icon: Wallet, permission: PERMISSIONS.STUDENT_PORTAL, roles: ['student'] },
       { to: '/student/notices', label: 'Notices', icon: BellRing, permission: PERMISSIONS.STUDENT_PORTAL, roles: ['student'] },
       { to: '/student/account', label: 'Account settings', icon: Settings, permission: PERMISSIONS.STUDENT_PORTAL, roles: ['student'] },
+    ],
+  },
+  {
+    label: 'Workspace',
+    items: [
+      { to: '/teacher/notices', label: 'Notices', icon: BellRing, permission: PERMISSIONS.TEACHER_PORTAL, roles: ['teacher'] },
+      { to: '/teacher/account', label: 'Account settings', icon: Settings, permission: PERMISSIONS.TEACHER_PORTAL, roles: ['teacher'] },
     ],
   },
   {
@@ -166,6 +185,7 @@ function Navigation({ onNavigate }) {
 function UserMenu() {
   const { user, logout, can } = useAuth()
   const student = can(PERMISSIONS.STUDENT_PORTAL)
+  const teacher = can(PERMISSIONS.TEACHER_PORTAL)
   const navigate = useNavigate()
   const toast = useToast()
 
@@ -198,8 +218,8 @@ function UserMenu() {
         </button>
       )}
       items={[
-        { label: 'My profile', icon: UserRound, onSelect: () => navigate(student ? '/student/profile' : '/profile') },
-        { label: 'Change password', icon: KeyRound, onSelect: () => navigate(student ? '/student/account' : '/profile?tab=security') },
+        { label: 'My profile', icon: UserRound, onSelect: () => navigate(student ? '/student/profile' : teacher ? '/teacher/profile' : '/profile') },
+        { label: 'Change password', icon: KeyRound, onSelect: () => navigate(student ? '/student/account' : teacher ? '/teacher/account' : '/profile?tab=security') },
         { separator: true },
         { label: 'Sign out', icon: LogOut, danger: true, onSelect: signOut },
       ]}
@@ -276,7 +296,7 @@ export default function AppLayout() {
             <MenuIcon className="size-5" />
           </button>
           <Wordmark />
-          <Link to={user.role === 'student' ? '/student/profile' : '/profile'} aria-label="My profile">
+          <Link to={user.role === 'student' ? '/student/profile' : user.role === 'teacher' ? '/teacher/profile' : '/profile'} aria-label="My profile">
             <Avatar user={user} size="sm" />
           </Link>
         </header>

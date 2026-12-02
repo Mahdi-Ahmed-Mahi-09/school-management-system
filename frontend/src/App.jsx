@@ -94,6 +94,20 @@ const StudentMyProfilePage = lazy(() => import('./pages/student/StudentMyProfile
 const StudentAcademicsPage = lazy(() => import('./pages/student/StudentAcademicsPage'))
 const StudentNoticesPage = lazy(() => import('./pages/student/StudentNoticesPage'))
 const StudentAccountPage = lazy(() => import('./pages/student/StudentAccountPage'))
+const TeacherPortal = lazy(() => import('./components/teacher/TeacherPortal'))
+const TeacherDashboardPage = lazy(() => import('./pages/teacher/TeacherDashboardPage'))
+const TeacherMyProfilePage = lazy(() => import('./pages/teacher/TeacherMyProfilePage'))
+const MyAssignmentsPage = lazy(() => import('./pages/teacher/MyAssignmentsPage'))
+const TeacherClassesPage = lazy(() => import('./pages/teacher/TeacherClassesPage'))
+const TeacherSectionPage = lazy(() => import('./pages/teacher/TeacherSectionPage'))
+const TeacherStudentsPage = lazy(() => import('./pages/teacher/TeacherStudentsPage'))
+const TeacherStudentPage = lazy(() => import('./pages/teacher/TeacherStudentPage'))
+const TeacherMarksPage = lazy(() => import('./pages/teacher/TeacherMarksPage'))
+const TeacherResultsPage = lazy(() => import('./pages/teacher/TeacherResultsPage'))
+const TeacherSectionResultsPage = lazy(() => import('./pages/teacher/TeacherSectionResultsPage'))
+const TeacherNoticesPage = lazy(() => import('./pages/teacher/TeacherNoticesPage'))
+const TeacherAccountPage = lazy(() => import('./pages/teacher/TeacherAccountPage'))
+const TeacherRoutinePage = lazy(() => import('./pages/teacher/TeacherRoutinePage'))
 const UsersPage = lazy(() => import('./pages/admin/UsersPage'))
 const StudentFormPage = lazy(() => import('./pages/students/StudentFormPage'))
 const StudentProfilePage = lazy(() => import('./pages/students/StudentProfilePage'))
@@ -299,6 +313,23 @@ export default function App() {
                     <Route path="receipts/:receiptId" element={<PortalReceiptPage />} />
                     <Route path="notices" element={<StudentNoticesPage />} />
                     <Route path="account" element={<StudentAccountPage />} />
+                  </Route>
+                </Route>
+                <Route element={<RequireAccess permission={PERMISSIONS.TEACHER_PORTAL} roles={['teacher']} />}>
+                  <Route path="teacher" element={<TeacherPortal />}>
+                    <Route index element={<TeacherDashboardPage />} />
+                    <Route path="profile" element={<TeacherMyProfilePage />} />
+                    <Route path="assignments" element={<MyAssignmentsPage />} />
+                    <Route path="classes" element={<TeacherClassesPage />} />
+                    <Route path="classes/:classId/sections/:sectionId" element={<TeacherSectionPage />} />
+                    <Route path="students" element={<TeacherStudentsPage />} />
+                    <Route path="students/:studentId" element={<TeacherStudentPage />} />
+                    <Route path="routine" element={<TeacherRoutinePage />} />
+                    <Route path="marks" element={<TeacherMarksPage />} />
+                    <Route path="results" element={<TeacherResultsPage />} />
+                    <Route path="results/:examId/:sectionId" element={<TeacherSectionResultsPage />} />
+                    <Route path="notices" element={<TeacherNoticesPage />} />
+                    <Route path="account" element={<TeacherAccountPage />} />
                   </Route>
                 </Route>
                 <Route element={<RequireAccess permission={PERMISSIONS.GUARDIAN_LINKS_READ} roles={['admin']} />}>
