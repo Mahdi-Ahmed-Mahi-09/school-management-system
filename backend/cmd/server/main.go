@@ -84,8 +84,10 @@ func run() error {
 	routineSvc := service.NewRoutineService(repository.NewPostgresRoutineRepository(pool), activityRepo, cfg.Timezone)
 	feeSvc := service.NewFeeService(repository.NewPostgresFeeRepository(pool), activityRepo)
 	financeSvc := service.NewFinanceService(repository.NewPostgresFinanceRepository(pool), activityRepo, cfg.Timezone)
-	guardianSvc := service.NewGuardianService(repository.NewPostgresGuardianRepository(pool), service.GuardianDeps{Students: studentSvc, Enrollments: enrollmentSvc,
-		Attendance: attendanceSvc, Exams: examinationSvc, Results: resultSvc, Routines: routineSvc, Finance: financeSvc, Users: userSvc}, activityRepo, cfg.Timezone)
+	portalDeps := service.PortalDeps{Students: studentSvc, Enrollments: enrollmentSvc, Attendance: attendanceSvc, Exams: examinationSvc,
+		Results: resultSvc, Routines: routineSvc, Finance: financeSvc, Users: userSvc}
+	guardianSvc := service.NewGuardianService(repository.NewPostgresGuardianRepository(pool), portalDeps, activityRepo, cfg.Timezone)
+	studentPortalSvc := service.NewStudentPortalService(repository.NewPostgresStudentPortalRepository(pool), portalDeps, activityRepo, cfg.Timezone)
 	classSubjectSvc := service.NewClassSubjectService(repository.NewPostgresClassSubjectRepository(pool), classRepo, subjectRepo, activityRepo)
 
 	engine := router.New(router.Deps{
@@ -109,6 +111,7 @@ func run() error {
 		Fees:                feeSvc,
 		Finance:             financeSvc,
 		Guardian:            guardianSvc,
+		StudentPortal:       studentPortalSvc,
 		Cookie:              handler.CookieConfig{Name: cfg.CookieName, Secure: cfg.CookieSecure, Domain: cfg.CookieDomain},
 		AllowedOrigins:      cfg.CORSAllowedOrigins,
 		LoginRateLimit:      cfg.LoginRateLimit,

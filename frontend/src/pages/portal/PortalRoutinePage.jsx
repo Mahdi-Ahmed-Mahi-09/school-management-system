@@ -1,24 +1,23 @@
 import { useEffect, useState } from 'react'
 import { Table2 } from 'lucide-react'
 import { getErrorCode, getErrorMessage } from '../../api/client'
-import { guardianApi } from '../../api/services'
-import { useGuardian } from '../../components/guardian/GuardianPortal'
+import { usePortal } from '../../components/portal/PortalContext'
 import { DayAgenda, WeeklyTimetable } from '../../components/routines/WeeklyTimetable'
 import { Card, CardHeader, EmptyState, ErrorState, PageHeader, Skeleton } from '../../components/ui/Display'
 import { DAYS } from '../../lib/routines'
 import { formatDate } from '../../lib/utils'
 
-/** The child's published weekly class routine. */
-export default function ChildRoutinePage() {
-  const { child } = useGuardian()
+/** The student's published weekly class routine. */
+export default function PortalRoutinePage() {
+  const { api } = usePortal()
   const [state, setState] = useState({ loading: true, error: null, none: false, r: null })
   useEffect(() => {
-    guardianApi.routine(child.id)
+    api.routine()
       .then((r) => setState({ loading: false, error: null, none: false, r }))
       .catch((err) => setState({ loading: false, error: getErrorCode(err) === 'NO_ROUTINE' ? null : getErrorMessage(err), none: getErrorCode(err) === 'NO_ROUTINE', r: null }))
-  }, [child.id])
+  }, [api])
   const r = state.r
-  // Guardian rows have no ids; give them stable ones (and a colour key per subject).
+  // Portal rows have no ids; give them stable ones (and a colour key per subject).
   const entries = r?.periods.map((p, i) => ({ ...p, id: `${p.day_of_week}-${p.start_time}-${i}`, subject: p.subject && { ...p.subject, id: p.subject.code } })) ?? []
   const todayPeriods = entries.filter((e) => e.day_of_week === r?.today)
 

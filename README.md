@@ -329,6 +329,19 @@ A read-only portal where parents and guardians follow their children's attendanc
 - **Profile:** the existing profile page (name and phone, password change) also lists the guardian's linked children; role, email, account id and links can't be changed there.
 - **Notices:** Feature 19 isn't built yet, so the portal shows that notices aren't available rather than inventing any.
 
+### Feature 17 — Student Portal
+
+A portal where students follow their own attendance, examinations, published results, class routine and fees, and keep their contact details up to date. It uses the existing sign-in (Feature 01, role `student`) and reads through the same modules and the same read-only record layer as the guardian portal — no second login and no copy of any record.
+
+- **Student accounts linked to student records** (card on each student's page and on each student account's user page): student records (Feature 03) were deliberately separate from login accounts, so an administrator links an existing account with the student role to an existing student record, after confirming they verified the account belongs to the student and recording how. Nothing is linked by matching names, emails or phone numbers. One account per record and one record per account, active student accounts only — enforced by a unique index and a trigger as well, even under concurrent requests (migration `0017_link_student_accounts`). Removing a link needs a reason; the account loses access on its next request. Link and unlink history is kept in the activity log.
+- **Access control:** no student-portal route takes a student id. Every request resolves the record linked to the signed-in account in the database; an account without a linked record gets `403 STUDENT_RECORD_NOT_LINKED`, an inactive record `403 STUDENT_RECORD_INACTIVE`, and a deactivated account is refused at sign-in and on its next request. Invoices, payments, receipts, results and examinations addressed by id are checked to be the student's own (a sibling's or classmate's are "not found"), and `student_id`-style query parameters are ignored. Students are refused by every staff and guardian endpoint and can't record or change attendance, marks, examinations, routines or anything financial; having a guardian in common gives a student nothing.
+- **Dashboard** (`/student`): name, photo, student ID, class, section, roll and academic year; attendance percentage, days present, upcoming examinations, latest published GPA, outstanding fees and enrollment status; today's classes (breaks and the current period shown), the next examination papers with days remaining, recent published results, attendance by month, fees, and recent activity taken from results, invoices and payments (an empty state when there is none).
+- **Profile:** the official record (read-only) with the guardian recorded on it; students may change only their phone, email, address and photo. Name, student ID, dates, class, section, roll and status are refused by the API, with a note to contact the school office for corrections.
+- **Academics:** current enrollment and every past year (Feature 08), read-only.
+- **Attendance, examination schedule, results and report card, class routine, fees:** the same pages and rules as the guardian portal — Feature 10's percentage with leave and unmarked days excluded, published examinations only, published results only with the result service's GPA (one failed subject makes the GPA 0.00 and grade F), filters by academic year, class and examination, a printable report card, the published routine of the student's own section, and read-only invoices, payments, receipts and fee statement in BDT. There is no online payment.
+- **Account settings:** account details, the account phone, and the existing password change (current password required). Role, username, email and the linked record can't be changed.
+- **Notices:** Feature 19 isn't built yet, so the portal shows that notices aren't available rather than inventing any.
+
 ## Getting started
 
 ### 1. Database
@@ -620,6 +633,21 @@ Every `POST`, `PUT`, `PATCH` and `DELETE` request must include the header `X-Req
 | GET    | `/guardian/children/:studentId/routine`, `/routine/daily` | Guardian (`guardian:portal`) | Published routine (`day` = 0–6 or `today`) |
 | GET    | `/guardian/children/:studentId/fee-summary`, `/invoices`, `/invoices/:invoiceId`, `/payments`, `/receipts/:receiptId`, `/fee-ledger` | Guardian (`guardian:portal`) | Fees, invoices, payments, receipts (payment id or receipt number) and statement |
 | GET / PUT | `/guardian/profile` | Guardian (`guardian:portal`) | Own profile with linked children; update `first_name`, `last_name`, `phone` |
+| GET    | `/students/:id/account` | Admin (`students:read`) | The student record's linked account (or none) |
+| PUT    | `/students/:id/account` | Admin (`student_accounts:manage`) | Link an account (`user_id`, `verified: true`, `verification_note`) |
+| DELETE | `/students/:id/account` | Admin (`student_accounts:manage`) | Remove the link (`reason`) |
+| GET    | `/users/:id/student` | Admin (`users:read`) | The student record linked to an account (or null) |
+| GET    | `/student/dashboard` | Student (`student:portal`) | Own dashboard |
+| GET / PUT | `/student/profile` | Student (`student:portal`) | Own record; update `phone`, `email`, `address` only |
+| GET / PUT / DELETE | `/student/photo` | Student (`student:portal`) | Own photo |
+| GET    | `/student/academics`, `/student/enrollment-history` | Student (`student:portal`) | Current enrollment and history |
+| GET    | `/student/attendance`, `/student/attendance/summary` | Student (`student:portal`) | Attendance records (`academic_year_id`, `from`, `to`, `status`, paging) and summary |
+| GET    | `/student/examinations`, `/student/examinations/upcoming`, `/student/examinations/:examinationId/timetable` | Student (`student:portal`) | Own examinations and class timetables |
+| GET    | `/student/results`, `/student/results/:resultId`, `/student/report-card/:resultId` | Student (`student:portal`) | Published results (`academic_year_id`, `examination_id`, `class_id`) and report cards |
+| GET    | `/student/routine`, `/student/routine/daily` | Student (`student:portal`) | Published routine of the own section (`day` = 0–6 or `today`) |
+| GET    | `/student/fee-summary`, `/student/invoices`, `/student/invoices/:invoiceId`, `/student/payments`, `/student/receipts/:receiptId`, `/student/fee-ledger` | Student (`student:portal`) | Own fees, invoices, payments, receipts and statement |
+| GET    | `/student/notices` | Student (`student:portal`) | Notices status (Feature 19 isn't built yet) |
+| GET / PUT | `/student/account` | Student (`student:portal`) | Own account; update `phone` only |
 
 ## Project structure
 

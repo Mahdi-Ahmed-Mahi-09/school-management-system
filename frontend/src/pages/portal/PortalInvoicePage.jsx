@@ -2,24 +2,23 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Printer } from 'lucide-react'
 import { getErrorMessage } from '../../api/client'
-import { guardianApi } from '../../api/services'
 import { FinancePrintHeading, FinancePrintStyle, InvoiceStatusBadge } from '../../components/finance/FinanceParts'
-import { useGuardian } from '../../components/guardian/GuardianPortal'
+import { usePortal } from '../../components/portal/PortalContext'
 import { Button } from '../../components/ui/Button'
 import { buttonClasses } from '../../components/ui/buttonStyles'
 import { Alert, Card, ErrorState, Skeleton } from '../../components/ui/Display'
 import { DISCOUNT_META, methodLabel, money, paisa } from '../../lib/finance'
 import { formatDate, formatDateTime } from '../../lib/utils'
 
-/** One of the child's invoices, as the school issued it. */
-export default function GuardianInvoicePage() {
+/** One of the student's invoices, as the school issued it. */
+export default function PortalInvoicePage() {
   const { invoiceId } = useParams()
-  const { child } = useGuardian()
+  const { api, base } = usePortal()
   const [state, setState] = useState({ loading: true, error: null, inv: null })
   const [printedAt] = useState(() => new Date().toISOString())
   useEffect(() => {
-    guardianApi.invoice(child.id, invoiceId).then((inv) => setState({ loading: false, error: null, inv })).catch((err) => setState({ loading: false, error: getErrorMessage(err), inv: null }))
-  }, [child.id, invoiceId])
+    api.invoice(invoiceId).then((inv) => setState({ loading: false, error: null, inv })).catch((err) => setState({ loading: false, error: getErrorMessage(err), inv: null }))
+  }, [api, invoiceId])
   if (state.error) return <Card><ErrorState title="Invoice not available" message={state.error} /></Card>
   if (state.loading) return <Skeleton className="h-96" />
   const inv = state.inv
@@ -30,7 +29,7 @@ export default function GuardianInvoicePage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <FinancePrintStyle />
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link to="/guardian/fees" className={buttonClasses('ghost')}><ArrowLeft className="size-4" aria-hidden="true" /> Fees & payments</Link>
+        <Link to={`${base}/fees`} className={buttonClasses('ghost')}><ArrowLeft className="size-4" aria-hidden="true" /> Fees & payments</Link>
         <Button icon={Printer} onClick={() => window.print()}>Print</Button>
       </div>
       {inv.status === 'cancelled' && <Alert tone="warning" className="print:hidden">This invoice was cancelled by the school.</Alert>}

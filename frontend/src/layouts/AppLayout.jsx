@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { BellRing, HeartHandshake, AlarmClock, BookOpenText, BookText, FileText, HandCoins, Landmark, LineChart, PieChart, Receipt, Wallet, Award, BarChart3, CalendarDays, Clock3, ReceiptText, Table2, Tags, UsersRound, NotebookPen, CalendarClock, FilePenLine, BookOpen, BookUser, CalendarCheck2, CalendarRange, ClipboardCheck, ClipboardList, History, Sparkles, ChevronsUpDown, ListChecks, GraduationCap, LayoutGrid, Rows3, KeyRound, Presentation, LayoutDashboard, LogOut, Menu as MenuIcon, UserRound, Users, X } from 'lucide-react'
+import { BellRing, HeartHandshake, Settings, AlarmClock, BookOpenText, BookText, FileText, HandCoins, Landmark, LineChart, PieChart, Receipt, Wallet, Award, BarChart3, CalendarDays, Clock3, ReceiptText, Table2, Tags, UsersRound, NotebookPen, CalendarClock, FilePenLine, BookOpen, BookUser, CalendarCheck2, CalendarRange, ClipboardCheck, ClipboardList, History, Sparkles, ChevronsUpDown, ListChecks, GraduationCap, LayoutGrid, Rows3, KeyRound, Presentation, LayoutDashboard, LogOut, Menu as MenuIcon, UserRound, Users, X } from 'lucide-react'
 import { Wordmark } from '../components/brand/Logo'
 import { Alert, Avatar } from '../components/ui/Display'
 import { Menu } from '../components/ui/Menu'
@@ -14,9 +14,11 @@ const NAV_SECTIONS = [
   {
     label: 'Overview',
     items: [
-      { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true, roles: ['admin', 'teacher', 'student'] },
+      { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true, roles: ['admin', 'teacher'] },
       { to: '/guardian', label: 'Home', icon: LayoutDashboard, end: true, roles: ['guardian'] },
-      { to: '/profile', label: 'My profile', icon: UserRound, permission: PERMISSIONS.PROFILE_READ },
+      { to: '/student', label: 'Dashboard', icon: LayoutDashboard, end: true, roles: ['student'], permission: PERMISSIONS.STUDENT_PORTAL },
+      { to: '/profile', label: 'My profile', icon: UserRound, permission: PERMISSIONS.PROFILE_READ, roles: ['admin', 'teacher', 'guardian'] },
+      { to: '/student/profile', label: 'My profile', icon: UserRound, permission: PERMISSIONS.STUDENT_PORTAL, roles: ['student'] },
     ],
   },
   {
@@ -96,6 +98,19 @@ const NAV_SECTIONS = [
     ],
   },
   {
+    label: 'My school',
+    items: [
+      { to: '/student/academics', label: 'Academics', icon: GraduationCap, permission: PERMISSIONS.STUDENT_PORTAL, roles: ['student'] },
+      { to: '/student/attendance', label: 'Attendance', icon: CalendarCheck2, permission: PERMISSIONS.STUDENT_PORTAL, roles: ['student'] },
+      { to: '/student/exams', label: 'Examination schedule', icon: CalendarClock, permission: PERMISSIONS.STUDENT_PORTAL, roles: ['student'] },
+      { to: '/student/results', label: 'Results', icon: Award, permission: PERMISSIONS.STUDENT_PORTAL, roles: ['student'] },
+      { to: '/student/routine', label: 'Class routine', icon: Table2, permission: PERMISSIONS.STUDENT_PORTAL, roles: ['student'] },
+      { to: '/student/fees', label: 'Fees & payments', icon: Wallet, permission: PERMISSIONS.STUDENT_PORTAL, roles: ['student'] },
+      { to: '/student/notices', label: 'Notices', icon: BellRing, permission: PERMISSIONS.STUDENT_PORTAL, roles: ['student'] },
+      { to: '/student/account', label: 'Account settings', icon: Settings, permission: PERMISSIONS.STUDENT_PORTAL, roles: ['student'] },
+    ],
+  },
+  {
     label: 'Administration',
     items: [
       { to: '/users', label: 'Users', icon: Users, permission: PERMISSIONS.USERS_READ },
@@ -149,7 +164,8 @@ function Navigation({ onNavigate }) {
 }
 
 function UserMenu() {
-  const { user, logout } = useAuth()
+  const { user, logout, can } = useAuth()
+  const student = can(PERMISSIONS.STUDENT_PORTAL)
   const navigate = useNavigate()
   const toast = useToast()
 
@@ -182,8 +198,8 @@ function UserMenu() {
         </button>
       )}
       items={[
-        { label: 'My profile', icon: UserRound, onSelect: () => navigate('/profile') },
-        { label: 'Change password', icon: KeyRound, onSelect: () => navigate('/profile?tab=security') },
+        { label: 'My profile', icon: UserRound, onSelect: () => navigate(student ? '/student/profile' : '/profile') },
+        { label: 'Change password', icon: KeyRound, onSelect: () => navigate(student ? '/student/account' : '/profile?tab=security') },
         { separator: true },
         { label: 'Sign out', icon: LogOut, danger: true, onSelect: signOut },
       ]}
@@ -260,7 +276,7 @@ export default function AppLayout() {
             <MenuIcon className="size-5" />
           </button>
           <Wordmark />
-          <Link to="/profile" aria-label="My profile">
+          <Link to={user.role === 'student' ? '/student/profile' : '/profile'} aria-label="My profile">
             <Avatar user={user} size="sm" />
           </Link>
         </header>

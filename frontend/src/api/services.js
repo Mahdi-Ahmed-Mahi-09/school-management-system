@@ -471,6 +471,65 @@ export const guardianApi = {
   myProfile: () => api.get('/guardian/profile').then(unwrap),
 }
 
+/**
+ * Student portal (Feature 17): the signed-in student's own records. No
+ * call takes a student id — the server resolves the record linked to the
+ * account on every request.
+ */
+export const studentApi = {
+  /** `{ student, today, attendance, upcoming_exams, recent_results, fees, today_routine, recent_activity, notices }`. */
+  dashboard: () => api.get('/student/dashboard').then(unwrap),
+  profile: () => api.get('/student/profile').then(unwrap),
+  /** Only `phone`, `email`, `address`. */
+  updateProfile: (payload) => api.put('/student/profile', payload).then(unwrap),
+  uploadPhoto: (blob) => {
+    const form = new FormData()
+    form.append('photo', blob, 'photo.jpg')
+    // Let the browser set the multipart boundary.
+    return api.put('/student/photo', form, { headers: { 'Content-Type': undefined } }).then(unwrap)
+  },
+  removePhoto: () => api.delete('/student/photo').then(unwrap),
+  academics: () => api.get('/student/academics').then(unwrap),
+  enrollmentHistory: () => api.get('/student/enrollment-history').then(unwrap),
+  attendanceSummary: (params) => api.get('/student/attendance/summary', { params }).then(unwrap),
+  /** Resolves to `{ records, meta }`. */
+  attendance: (params, { signal } = {}) => api.get('/student/attendance', { params, signal }).then(page('records')),
+  /** Resolves to `{ exams, meta }`. */
+  examinations: (params) => api.get('/student/examinations', { params }).then(page('exams')),
+  upcomingExams: () => api.get('/student/examinations/upcoming').then(unwrap),
+  timetable: (examId) => api.get(`/student/examinations/${examId}/timetable`).then(unwrap),
+  /** `academic_year_id`, `examination_id`, `class_id`. */
+  results: (params) => api.get('/student/results', { params }).then(unwrap),
+  result: (resultId) => api.get(`/student/results/${resultId}`).then(unwrap),
+  /** A published result with subject-wise marks and the student's details. */
+  reportCard: (resultId) => api.get(`/student/report-card/${resultId}`).then(unwrap),
+  routine: (params) => api.get('/student/routine', { params }).then(unwrap),
+  feeSummary: () => api.get('/student/fee-summary').then(unwrap),
+  /** Resolves to `{ invoices, meta, stats }`. */
+  invoices: (params) => api.get('/student/invoices', { params }).then((res) => ({ invoices: res.data.data, meta: res.data.meta, stats: res.data.stats })),
+  invoice: (invoiceId) => api.get(`/student/invoices/${invoiceId}`).then(unwrap),
+  /** Resolves to `{ payments, meta }`. */
+  payments: (params) => api.get('/student/payments', { params }).then(page('payments')),
+  /** By payment id or receipt number. */
+  receipt: (receipt) => api.get(`/student/receipts/${encodeURIComponent(receipt)}`).then(unwrap),
+  ledger: (params) => api.get('/student/fee-ledger', { params }).then(unwrap),
+  notices: () => api.get('/student/notices').then(unwrap),
+  account: () => api.get('/student/account').then(unwrap),
+  /** Only `phone`. Passwords change through `profileApi`. */
+  updateAccount: (payload) => api.put('/student/account', payload).then(unwrap),
+}
+
+/** Administrators: a student record's login account (Feature 17). */
+export const studentAccountsApi = {
+  /** `{ student, account, linked_at, linked_by, verification_note }`; `account` is null when unlinked. */
+  get: (studentId) => api.get(`/students/${studentId}/account`).then(unwrap),
+  /** `user_id`, `verified: true`, `verification_note`. */
+  link: (studentId, payload) => api.put(`/students/${studentId}/account`, payload).then(unwrap),
+  unlink: (studentId, reason) => api.delete(`/students/${studentId}/account`, { data: { reason } }).then(unwrap),
+  /** The student record linked to a user account, or null. */
+  forUser: (userId) => api.get(`/users/${userId}/student`).then(unwrap),
+}
+
 /** Administrators: guardian–student links. */
 export const guardianLinksApi = {
   /** Resolves to `{ links, meta }` (`guardian_user_id`, `student_id`, `status`, `search`). */

@@ -125,6 +125,8 @@ export const PERMISSIONS = {
   GUARDIAN_PORTAL: 'guardian:portal',
   GUARDIAN_LINKS_READ: 'guardian_links:read',
   GUARDIAN_LINKS_MANAGE: 'guardian_links:manage',
+  STUDENT_PORTAL: 'student:portal',
+  STUDENT_ACCOUNTS_MANAGE: 'student_accounts:manage',
 }
 
 export const PERMISSION_LABELS = {
@@ -194,4 +196,6 @@ export const PERMISSION_LABELS = {
   'guardian:portal': "View your linked children's attendance, examinations, results, routine and fees",
   'guardian_links:read': 'View which guardian accounts are linked to which students',
   'guardian_links:manage': 'Link guardian accounts to students and remove links',
+  'student:portal': 'View your own academic records, attendance, examinations, results, routine and fees',
+  'student_accounts:manage': 'Link student accounts to student records and remove links',
 }

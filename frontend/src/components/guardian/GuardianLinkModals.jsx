@@ -12,7 +12,7 @@ import { Spinner } from '../ui/Spinner'
 import { useToast } from '../ui/Toast'
 
 /** Searches a list API and picks one record. */
-function Picker({ label, value, onChange, search, render, placeholder, testId }) {
+export function Picker({ label, value, onChange, search, render, placeholder, testId }) {
   const [q, setQ] = useState('')
   const [s, setS] = useState({ loading: false, items: [] })
   useEffect(() => {

@@ -130,6 +130,12 @@ const (
 	PermGuardianPortal      Permission = "guardian:portal"
 	PermGuardianLinksRead   Permission = "guardian_links:read"
 	PermGuardianLinksManage Permission = "guardian_links:manage"
+
+	// Student portal: students read their own records (the student record
+	// linked to their own account). Administrators link student accounts to
+	// student records after verifying them.
+	PermStudentPortal         Permission = "student:portal"
+	PermStudentAccountsManage Permission = "student_accounts:manage"
 )
 
 // selfService permissions are granted to every authenticated role.
@@ -208,10 +214,14 @@ var userAdministration = []Permission{
 	PermFinanceExport,
 	PermGuardianLinksRead,
 	PermGuardianLinksManage,
+	PermStudentAccountsManage,
 }
 
 // guardianPortal lets guardians view their own linked children.
 var guardianPortal = []Permission{PermGuardianPortal}
+
+// studentPortal lets students view their own records.
+var studentPortal = []Permission{PermStudentPortal}
 
 // teaching permissions let teachers take attendance for their own sections.
 var teaching = []Permission{PermAttendanceRead, PermAttendanceMark, PermExamTimetablesRead, PermMarksEnter, PermRoutineScheduleOwn}
@@ -220,7 +230,7 @@ var teaching = []Permission{PermAttendanceRead, PermAttendanceMark, PermExamTime
 var rolePermissions = map[Role][]Permission{
 	RoleAdmin:    concat(selfService, teaching, userAdministration),
 	RoleTeacher:  concat(selfService, teaching),
-	RoleStudent:  concat(selfService),
+	RoleStudent:  concat(selfService, studentPortal),
 	RoleGuardian: concat(selfService, guardianPortal),
 }
 

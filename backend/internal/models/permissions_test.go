@@ -43,6 +43,22 @@ func TestRolePermissions(t *testing.T) {
 			t.Errorf("guardian must not have %s", p)
 		}
 	}
+	// Feature 17: only students use the student portal; guardians and
+	// students never share each other's portal.
+	for _, role := range Roles {
+		if role.Can(PermStudentPortal) != (role == RoleStudent) {
+			t.Errorf("%s: student:portal = %v", role, role.Can(PermStudentPortal))
+		}
+	}
+	for _, p := range []Permission{PermGuardianPortal, PermFinanceRead, PermFinanceCollect, PermResultsRead, PermAttendanceRead,
+		PermAttendanceMark, PermMarksEnter, PermStudentsRead, PermStudentsUpdate, PermStudentAccountsManage, PermGuardianLinksRead} {
+		if RoleStudent.Can(p) {
+			t.Errorf("student must not have %s", p)
+		}
+	}
+	if !RoleAdmin.Can(PermStudentAccountsManage) || RoleTeacher.Can(PermStudentAccountsManage) || RoleGuardian.Can(PermStudentAccountsManage) {
+		t.Error("only administrators link student accounts")
+	}
 	if Role("superuser").Can(PermUsersRead) {
 		t.Error("unknown role must have no permissions")
 	}

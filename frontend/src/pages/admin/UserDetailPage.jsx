@@ -23,6 +23,7 @@ import { Avatar, Card, CardHeader, DescriptionList, EmptyState, ErrorState, Role
 import { Menu } from '../../components/ui/Menu'
 import { useUserActions } from '../../components/users/useUserActions'
 import { GuardianLinksCard } from '../../components/guardian/GuardianLinksCard'
+import { StudentAccountCard } from '../../components/students/StudentAccountCard'
 import { useAuth } from '../../hooks/useAuth'
 import { PERMISSION_LABELS, PERMISSIONS, ROLE_META } from '../../lib/roles'
 import { formatDateTime, formatRelative } from '../../lib/utils'
@@ -223,6 +224,7 @@ export default function UserDetailPage() {
       </div>
 
       {user.role === 'guardian' && can(PERMISSIONS.GUARDIAN_LINKS_READ) && <GuardianLinksCard guardian={user} />}
+      {user.role === 'student' && <StudentAccountCard user={user} />}
 
       {actions.modals}
     </div>

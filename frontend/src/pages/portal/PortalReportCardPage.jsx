@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Printer } from 'lucide-react'
 import { getErrorMessage } from '../../api/client'
-import { guardianApi } from '../../api/services'
 import { FinancePrintHeading, FinancePrintStyle } from '../../components/finance/FinanceParts'
-import { useGuardian } from '../../components/guardian/GuardianPortal'
+import { usePortal } from '../../components/portal/PortalContext'
 import { GradeText, PassFailBadge } from '../../components/results/ResultBadges'
 import { Button } from '../../components/ui/Button'
 import { buttonClasses } from '../../components/ui/buttonStyles'
@@ -13,19 +12,19 @@ import { formatGpa, formatMarks, formatPct } from '../../lib/results'
 import { formatDate, formatDateTime } from '../../lib/utils'
 
 /**
- * A published result with subject-wise marks. On /guardian/results/:resultId
+ * A published result with subject-wise marks. On <portal>/results/:resultId
  * it loads the result; on /guardian/report-card/:examId the report card.
  * Both print as the report card.
  */
-export default function GuardianReportCardPage() {
+export default function PortalReportCardPage() {
   const { resultId, examId } = useParams()
-  const { child } = useGuardian()
+  const { api, base } = usePortal()
   const [state, setState] = useState({ loading: true, error: null, r: null })
   const [printedAt] = useState(() => new Date().toISOString())
   useEffect(() => {
-    const req = resultId ? guardianApi.result(child.id, resultId) : guardianApi.reportCard(child.id, examId)
+    const req = resultId ? api.result(resultId) : api.reportCardForExam(examId)
     req.then((r) => setState({ loading: false, error: null, r })).catch((err) => setState({ loading: false, error: getErrorMessage(err), r: null }))
-  }, [child.id, resultId, examId])
+  }, [api, resultId, examId])
   if (state.error) return <Card><ErrorState title="Result not available" message={state.error} /></Card>
   if (state.loading) return <Skeleton className="h-96" />
   const r = state.r
@@ -33,7 +32,7 @@ export default function GuardianReportCardPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <FinancePrintStyle />
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link to="/guardian/results" className={buttonClasses('ghost')}><ArrowLeft className="size-4" aria-hidden="true" /> All results</Link>
+        <Link to={`${base}/results`} className={buttonClasses('ghost')}><ArrowLeft className="size-4" aria-hidden="true" /> All results</Link>
         <Button icon={Printer} onClick={() => window.print()}>Print report card</Button>
       </div>
       <Card className="space-y-6 p-6 sm:p-8 print:border-0 print:p-0 print:shadow-none" data-testid="report-card">

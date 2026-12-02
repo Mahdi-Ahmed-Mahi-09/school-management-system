@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CalendarCheck2, ChevronLeft, ChevronRight } from 'lucide-react'
 import { getErrorMessage } from '../../api/client'
-import { guardianApi } from '../../api/services'
 import { AttendanceStatusBadge } from '../../components/attendance/AttendanceBadges'
-import { useGuardian } from '../../components/guardian/GuardianPortal'
+import { usePortal } from '../../components/portal/PortalContext'
 import { Button } from '../../components/ui/Button'
 import { Card, CardHeader, EmptyState, ErrorState, PageHeader, Skeleton } from '../../components/ui/Display'
 import { Input, Select } from '../../components/ui/Field'
@@ -67,8 +66,9 @@ function MonthCalendar({ month, records }) {
   )
 }
 
-export default function ChildAttendancePage() {
-  const { child } = useGuardian()
+/** Attendance summary, month calendar and history (Feature 10's calculation). */
+export default function PortalAttendancePage() {
+  const { api } = usePortal()
   const [year, setYear] = useState('')
   const [sum, setSum] = useState({ loading: true, error: null, s: null })
   const [month, setMonth] = useState(null)
@@ -78,21 +78,21 @@ export default function ChildAttendancePage() {
 
   useEffect(() => {
     setSum((x) => ({ ...x, loading: true, error: null }))
-    guardianApi.attendanceSummary(child.id, { academic_year_id: year || undefined })
+    api.attendanceSummary({ academic_year_id: year || undefined })
       .then((s) => {
         setSum({ loading: false, error: null, s })
         setMonth(s.months.length ? s.months[s.months.length - 1].month : null)
       })
       .catch((err) => setSum({ loading: false, error: getErrorMessage(err), s: null }))
-  }, [child.id, year])
+  }, [api, year])
   const yearId = sum.s?.academic_year?.id
   useEffect(() => {
     if (!month) return
     setMonthRecs({ loading: true, records: [] })
-    guardianApi.attendance(child.id, { from: `${month}-01`, to: lastDay(month), page_size: 31 })
+    api.attendance({ from: `${month}-01`, to: lastDay(month), page_size: 31 })
       .then(({ records }) => setMonthRecs({ loading: false, records }))
       .catch(() => setMonthRecs({ loading: false, records: [] }))
-  }, [child.id, month])
+  }, [api, month])
   const query = useMemo(() => ({ academic_year_id: yearId, status: filters.status || undefined, from: filters.from || undefined, to: filters.to || undefined, page: filters.page, page_size: 15 }), [yearId, filters])
   useEffect(() => {
     if (!yearId) {
@@ -101,11 +101,11 @@ export default function ChildAttendancePage() {
     }
     const c = new AbortController()
     setList((x) => ({ ...x, loading: true, error: null }))
-    guardianApi.attendance(child.id, query, { signal: c.signal })
+    api.attendance(query, { signal: c.signal })
       .then(({ records, meta }) => setList({ loading: false, error: null, records, meta }))
       .catch((err) => !c.signal.aborted && setList({ loading: false, error: getErrorMessage(err), records: [], meta: null }))
     return () => c.abort()
-  }, [child.id, query, yearId])
+  }, [api, query, yearId])
 
   const s = sum.s
   const months = s?.months.map((x) => x.month) ?? []

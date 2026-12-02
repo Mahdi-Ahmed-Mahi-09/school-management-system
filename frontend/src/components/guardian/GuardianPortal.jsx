@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Outlet, useOutletContext, useSearchParams } from 'react-router-dom'
 import { HeartHandshake, UsersRound } from 'lucide-react'
 import { getErrorMessage } from '../../api/client'
 import { guardianApi } from '../../api/services'
 import { enrollmentLine, rememberChild, rememberedChild, RELATIONSHIP_LABEL } from '../../lib/guardian'
 import { cn } from '../../lib/utils'
+import { guardianPortal, PortalProvider } from '../portal/PortalContext'
 import { Card, EmptyState, ErrorState, Skeleton } from '../ui/Display'
 
 /** A child's photo, or initials when there is none. */
@@ -103,18 +104,26 @@ export default function GuardianPortal() {
     )
   }
   const child = state.children.find((c) => c.id === selected) ?? state.children[0]
+  return <GuardianChildView kids={state.children} child={child} select={select} />
+}
+
+/** The selected child's pages, with the shared record pages bound to that child. */
+function GuardianChildView({ kids, child, select }) {
+  const portal = useMemo(() => guardianPortal(child.id), [child.id])
   return (
     <div className="space-y-6">
       <Card className="px-4 py-3 sm:px-5 print:hidden">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <ChildSwitcher kids={state.children} child={child} onSelect={select} />
+          <ChildSwitcher kids={kids} child={child} onSelect={select} />
           <p className="flex shrink-0 items-center gap-1.5 text-xs text-slate-500">
             <HeartHandshake className="size-3.5" aria-hidden="true" />
             You are {child.full_name.split(' ')[0]}'s {RELATIONSHIP_LABEL[child.relationship]?.toLowerCase() ?? 'guardian'}
           </p>
         </div>
       </Card>
-      <Outlet context={{ children: state.children, child, select }} key={child.id} />
+      <PortalProvider value={portal}>
+        <Outlet context={{ children: kids, child, select }} key={child.id} />
+      </PortalProvider>
     </div>
   )
 }

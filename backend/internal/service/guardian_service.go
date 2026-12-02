@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"sort"
 	"strings"
 	"time"
 
@@ -39,8 +38,7 @@ type GuardianService struct {
 	finance     *FinanceService
 	users       *UserService
 	activity    repository.ActivityRepository
-	loc         *time.Location
-	now         func() time.Time
+	rec         *portalRecords
 }
 
 // GuardianDeps are the services the portal reads from.
@@ -61,12 +59,13 @@ func NewGuardianService(repo repository.GuardianRepository, d GuardianDeps, acti
 		loc = time.UTC
 	}
 	return &GuardianService{repo: repo, students: d.Students, enrollments: d.Enrollments, attendance: d.Attendance, exams: d.Exams, results: d.Results,
-		routines: d.Routines, finance: d.Finance, users: d.Users, activity: activity, loc: loc, now: time.Now}
+		routines: d.Routines, finance: d.Finance, users: d.Users, activity: activity, rec: d.records(loc)}
 }
 
-func (s *GuardianService) today() time.Time {
-	n := s.now().In(s.loc)
-	return time.Date(n.Year(), n.Month(), n.Day(), 0, 0, 0, 0, time.UTC)
+// records is the shared read-only reader over these services.
+func (d GuardianDeps) records(loc *time.Location) *portalRecords {
+	return &portalRecords{students: d.Students, enrollments: d.Enrollments, attendance: d.Attendance, exams: d.Exams, resultSvc: d.Results,
+		routines: d.Routines, finance: d.Finance, loc: loc, now: time.Now}
 }
 
 func (s *GuardianService) record(ctx context.Context, actor *models.User, action string, id uuid.UUID, summary string, meta map[string]any) {
@@ -82,10 +81,6 @@ func (s *GuardianService) record(ctx context.Context, actor *models.User, action
 }
 
 var errChildNotFound = &apperror.Error{Status: http.StatusNotFound, Code: "CHILD_NOT_FOUND", Message: "This student isn't linked to your account."}
-
-func recordNotFound(what string) error {
-	return &apperror.Error{Status: http.StatusNotFound, Code: "NOT_FOUND", Message: what + " not found."}
-}
 
 // child authorises the guardian for one student: the active link or 404.
 func (s *GuardianService) child(ctx context.Context, guardian *models.User, rawStudentID string) (*models.GuardianLink, error) {
@@ -108,26 +103,6 @@ func (s *GuardianService) child(ctx context.Context, guardian *models.User, rawS
 
 // ---- views (only what a guardian needs) ----
 
-func childEnrollment(e models.Enrollment) models.ChildEnrollment {
-	return models.ChildEnrollment{ID: e.ID, AcademicYear: e.AcademicYear, Class: e.Class, Section: e.Section, RollNumber: e.RollNumber,
-		Status: e.Status, Date: e.EnrollmentDate, IsCurrent: e.AcademicYear.IsCurrent}
-}
-
-// latestEnrollment prefers the current academic year, else the newest.
-func latestEnrollment(list []models.Enrollment) *models.ChildEnrollment {
-	if len(list) == 0 {
-		return nil
-	}
-	for _, e := range list {
-		if e.AcademicYear.IsCurrent {
-			c := childEnrollment(e)
-			return &c
-		}
-	}
-	c := childEnrollment(list[0]) // History is newest first
-	return &c
-}
-
 func (s *GuardianService) childView(ctx context.Context, l *models.GuardianLink) (*models.Child, []models.Enrollment, *models.Student, error) {
 	st, err := s.students.Get(ctx, l.Student.ID)
 	if err != nil {
@@ -140,14 +115,6 @@ func (s *GuardianService) childView(ctx context.Context, l *models.GuardianLink)
 	return &models.Child{ID: st.ID, AdmissionNumber: st.AdmissionNumber, FullName: st.FullName, Status: st.Status,
 		PhotoURL: models.ChildPhotoURL(st.ID, st.PhotoUpdatedAt), Relationship: l.Relationship, IsPrimary: l.IsPrimary,
 		Enrollment: latestEnrollment(hist)}, hist, st, nil
-}
-
-func classYears(hist []models.Enrollment) []repository.ClassYear {
-	out := []repository.ClassYear{}
-	for _, e := range hist {
-		out = append(out, repository.ClassYear{ClassID: e.Class.ID, YearID: e.AcademicYear.ID})
-	}
-	return out
 }
 
 // ---- children ----
@@ -197,35 +164,8 @@ func (s *GuardianService) ChildPhoto(ctx context.Context, guardian *models.User,
 	return s.students.Photo(ctx, l.Student.ID)
 }
 
-// ---- attendance (Feature 10) ----
-
-// GuardianAttendance is one attendance record as guardians see it.
-type GuardianAttendance struct {
-	Date         string                  `json:"date"`
-	Status       models.AttendanceStatus `json:"status"`
-	Remarks      *string                 `json:"remarks"`
-	AcademicYear models.YearRef          `json:"academic_year"`
-	Class        models.ClassRef         `json:"class"`
-	Section      models.SectionRef       `json:"section"`
-}
-
-func guardianAttendance(list []models.Attendance) []GuardianAttendance {
-	out := make([]GuardianAttendance, 0, len(list))
-	for _, a := range list {
-		out = append(out, GuardianAttendance{Date: a.Date, Status: a.Status, Remarks: a.Remarks, AcademicYear: a.AcademicYear, Class: a.Class, Section: a.Section})
-	}
-	return out
-}
-
-// GuardianAttendanceSummary is a child's attendance in one academic year,
-// calculated by Feature 10 ((present + late) / (present + absent + late)).
-type GuardianAttendanceSummary struct {
-	AcademicYears []models.YearRef       `json:"academic_years"`
-	AcademicYear  *models.YearRef        `json:"academic_year"`
-	Stats         models.AttendanceStats `json:"stats"`
-	Months        []MonthStatsView       `json:"months"`
-	Recent        []GuardianAttendance   `json:"recent"`
-}
+// ---- records: every method authorises the child first, then reads
+// through the shared portal reader (portal_records.go) ----
 
 // AttendanceSummary is a child's attendance summary (default: current year).
 func (s *GuardianService) AttendanceSummary(ctx context.Context, guardian *models.User, rawID, rawYear string) (*GuardianAttendanceSummary, error) {
@@ -233,18 +173,7 @@ func (s *GuardianService) AttendanceSummary(ctx context.Context, guardian *model
 	if err != nil {
 		return nil, err
 	}
-	sum, err := s.attendance.StudentSummary(ctx, l.Student.ID, rawYear)
-	if err != nil {
-		return nil, err
-	}
-	return &GuardianAttendanceSummary{AcademicYears: sum.AcademicYears, AcademicYear: sum.AcademicYear, Stats: sum.Stats, Months: sum.Months,
-		Recent: guardianAttendance(sum.Recent)}, nil
-}
-
-// GuardianAttendanceList is a page of a child's attendance records.
-type GuardianAttendanceList struct {
-	Records               []GuardianAttendance
-	Total, Page, PageSize int
+	return s.rec.attendanceSummary(ctx, l.Student.ID, rawYear)
 }
 
 // Attendance lists a child's attendance records (year, date range, status).
@@ -253,56 +182,7 @@ func (s *GuardianService) Attendance(ctx context.Context, guardian *models.User,
 	if err != nil {
 		return nil, err
 	}
-	res, err := s.attendance.StudentRecords(ctx, l.Student.ID, in)
-	if err != nil {
-		return nil, err
-	}
-	return &GuardianAttendanceList{Records: guardianAttendance(res.Records), Total: res.Total, Page: res.Page, PageSize: res.PageSize}, nil
-}
-
-// ---- examinations (Feature 11) ----
-
-// GuardianExam is an examination as guardians see it.
-type GuardianExam struct {
-	ID           uuid.UUID          `json:"id"`
-	Name         string             `json:"name"`
-	Type         models.ExamTypeRef `json:"exam_type"`
-	AcademicYear models.YearRef     `json:"academic_year"`
-	StartDate    string             `json:"start_date"`
-	EndDate      string             `json:"end_date"`
-	Description  *string            `json:"description"`
-	Instructions *string            `json:"instructions"`
-	Status       models.ExamStatus  `json:"status"`
-	CancelReason *string            `json:"cancel_reason"`
-}
-
-func guardianExam(x *models.Examination) GuardianExam {
-	return GuardianExam{ID: x.ID, Name: x.Name, Type: x.Type, AcademicYear: x.AcademicYear, StartDate: x.StartDate, EndDate: x.EndDate,
-		Description: x.Description, Instructions: x.Instructions, Status: x.Status, CancelReason: x.CancelReason}
-}
-
-// GuardianPaper is one paper of a child's examination timetable.
-type GuardianPaper struct {
-	Subject      models.SubjectRef `json:"subject"`
-	IsCompulsory bool              `json:"is_compulsory"`
-	Date         string            `json:"exam_date"`
-	StartTime    string            `json:"start_time"`
-	EndTime      string            `json:"end_time"`
-	RoomNumber   *string           `json:"room_number"`
-	Instructions *string           `json:"instructions"`
-}
-
-// GuardianTimetable is an examination's timetable for the child's class.
-type GuardianTimetable struct {
-	Examination GuardianExam    `json:"examination"`
-	Class       models.ClassRef `json:"class"`
-	Papers      []GuardianPaper `json:"papers"`
-}
-
-// GuardianExamList is a page of a child's examinations.
-type GuardianExamList struct {
-	Exams                 []GuardianExam
-	Total, Page, PageSize int
+	return s.rec.attendanceRecords(ctx, l.Student.ID, in)
 }
 
 // Examinations lists the (non-draft) examinations of a child's classes.
@@ -311,36 +191,7 @@ func (s *GuardianService) Examinations(ctx context.Context, guardian *models.Use
 	if err != nil {
 		return nil, err
 	}
-	hist, err := s.enrollments.History(ctx, l.Student.ID)
-	if err != nil {
-		return nil, err
-	}
-	in.ClassID, in.ExamTypeID, in.Search = "", "", ""
-	res, err := s.exams.StudentExams(ctx, classYears(hist), in)
-	if err != nil {
-		return nil, err
-	}
-	out := &GuardianExamList{Exams: make([]GuardianExam, 0, len(res.Exams)), Total: res.Total, Page: res.Page, PageSize: res.PageSize}
-	for i := range res.Exams {
-		out.Exams = append(out.Exams, guardianExam(&res.Exams[i]))
-	}
-	return out, nil
-}
-
-func (s *GuardianService) timetable(ctx context.Context, studentID, examID uuid.UUID, hist []models.Enrollment) (*GuardianTimetable, error) {
-	tt, err := s.exams.StudentTimetable(ctx, examID, classYears(hist))
-	if err != nil {
-		return nil, err
-	}
-	out := &GuardianTimetable{Examination: guardianExam(tt.Examination), Class: tt.Classes[0].Class, Papers: []GuardianPaper{}}
-	for _, sch := range tt.Classes[0].Schedules {
-		out.Papers = append(out.Papers, GuardianPaper{Subject: sch.Subject, IsCompulsory: sch.IsCompulsory, Date: sch.Date, StartTime: sch.StartTime,
-			EndTime: sch.EndTime, RoomNumber: sch.RoomNumber, Instructions: sch.Instructions})
-	}
-	sort.SliceStable(out.Papers, func(i, j int) bool {
-		return out.Papers[i].Date+out.Papers[i].StartTime < out.Papers[j].Date+out.Papers[j].StartTime
-	})
-	return out, nil
+	return s.rec.examinations(ctx, l.Student.ID, in)
 }
 
 // ExamTimetable is one examination's timetable for the child's class.
@@ -349,26 +200,8 @@ func (s *GuardianService) ExamTimetable(ctx context.Context, guardian *models.Us
 	if err != nil {
 		return nil, err
 	}
-	examID, err := uuid.Parse(strings.TrimSpace(rawExam))
-	if err != nil {
-		return nil, errExamNotFound
-	}
-	hist, err := s.enrollments.History(ctx, l.Student.ID)
-	if err != nil {
-		return nil, err
-	}
-	return s.timetable(ctx, l.Student.ID, examID, hist)
+	return s.rec.examTimetable(ctx, l.Student.ID, rawExam)
 }
-
-// ---- results (Feature 12): published only ----
-
-// GuardianResult is a published result with its examination.
-type GuardianResult struct {
-	*models.ExamResult
-	Examination *GuardianExam `json:"examination"`
-}
-
-func published(r *models.ExamResult) bool { return r != nil && r.PublishedAt != nil }
 
 // Results lists a child's PUBLISHED results, newest examination first.
 func (s *GuardianService) Results(ctx context.Context, guardian *models.User, rawID, rawYear string) ([]GuardianResult, error) {
@@ -376,53 +209,7 @@ func (s *GuardianService) Results(ctx context.Context, guardian *models.User, ra
 	if err != nil {
 		return nil, err
 	}
-	errs := validation.Errors{}
-	year := optionalID(errs, "academic_year_id", rawYear)
-	if errs.Any() {
-		return nil, apperror.Validation(errs)
-	}
-	list, err := s.results.StudentResults(ctx, l.Student.ID)
-	if err != nil {
-		return nil, err
-	}
-	exams, err := s.examIndex(ctx, l.Student.ID)
-	if err != nil {
-		return nil, err
-	}
-	out := []GuardianResult{}
-	for i := range list {
-		r := &list[i]
-		x, ok := exams[r.ExaminationID]
-		if !published(r) || !ok || (year != nil && x.AcademicYear.ID != *year) {
-			continue
-		}
-		r.SubjectResults = nil
-		out = append(out, GuardianResult{ExamResult: r, Examination: x})
-	}
-	return out, nil
-}
-
-// examIndex maps the child's (non-draft) examinations by id.
-func (s *GuardianService) examIndex(ctx context.Context, studentID uuid.UUID) (map[uuid.UUID]*GuardianExam, error) {
-	hist, err := s.enrollments.History(ctx, studentID)
-	if err != nil {
-		return nil, err
-	}
-	out := map[uuid.UUID]*GuardianExam{}
-	for page := 1; page <= 20; page++ {
-		res, err := s.exams.StudentExams(ctx, classYears(hist), ListExamsInput{Page: page, PageSize: MaxPageSize})
-		if err != nil {
-			return nil, err
-		}
-		for i := range res.Exams {
-			g := guardianExam(&res.Exams[i])
-			out[g.ID] = &g
-		}
-		if page*res.PageSize >= res.Total {
-			break
-		}
-	}
-	return out, nil
+	return s.rec.publishedResults(ctx, l.Student.ID, ResultFilter{AcademicYearID: rawYear})
 }
 
 // Result is one published result with subject-wise details. A result of
@@ -432,26 +219,7 @@ func (s *GuardianService) Result(ctx context.Context, guardian *models.User, raw
 	if err != nil {
 		return nil, err
 	}
-	resultID, err := uuid.Parse(strings.TrimSpace(rawResult))
-	if err != nil {
-		return nil, recordNotFound("Result")
-	}
-	r, err := s.results.Result(ctx, resultID)
-	if err != nil {
-		var ae *apperror.Error
-		if errors.As(err, &ae) && ae.Status == http.StatusNotFound {
-			return nil, recordNotFound("Result")
-		}
-		return nil, err
-	}
-	if r.Student.ID != l.Student.ID || !published(r) {
-		return nil, recordNotFound("Result")
-	}
-	exams, err := s.examIndex(ctx, l.Student.ID)
-	if err != nil {
-		return nil, err
-	}
-	return &GuardianResult{ExamResult: r, Examination: exams[r.ExaminationID]}, nil
+	return s.rec.result(ctx, l.Student.ID, rawResult)
 }
 
 // ReportCard is a child's published report card for an examination.
@@ -465,56 +233,8 @@ func (s *GuardianService) ReportCard(ctx context.Context, guardian *models.User,
 	if errs.Any() {
 		return nil, apperror.Validation(errs)
 	}
-	card, err := s.results.ReportCard(ctx, examID, l.Student.ID)
-	if err != nil {
-		var ae *apperror.Error
-		if errors.As(err, &ae) && ae.Status == http.StatusNotFound {
-			return nil, recordNotFound("Published report card")
-		}
-		return nil, err
-	}
-	if !card.Published {
-		return nil, recordNotFound("Published report card")
-	}
-	x := guardianExam(&card.Examination)
-	return &GuardianResult{ExamResult: &card.Result, Examination: &x}, nil
+	return s.rec.reportCard(ctx, l.Student.ID, examID)
 }
-
-// ---- class routine (Feature 13): published only ----
-
-// GuardianPeriod is one period of a routine.
-type GuardianPeriod struct {
-	Day          int              `json:"day_of_week"`
-	StartTime    string           `json:"start_time"`
-	EndTime      string           `json:"end_time"`
-	PeriodNumber *int             `json:"period_number"`
-	Label        *string          `json:"label"`
-	Type         models.EntryType `json:"entry_type"`
-	Subject      *struct {
-		Name string `json:"name"`
-		Code string `json:"code"`
-	} `json:"subject"`
-	Teacher *struct {
-		FullName    string `json:"full_name"`
-		Designation string `json:"designation"`
-	} `json:"teacher"`
-	RoomNumber *string `json:"room_number"`
-}
-
-// GuardianRoutine is a child's published weekly routine.
-type GuardianRoutine struct {
-	Name         *string          `json:"name"`
-	AcademicYear models.YearRef   `json:"academic_year"`
-	Class        models.ClassRef  `json:"class"`
-	Section      string           `json:"section"`
-	RoomNumber   *string          `json:"room_number"`
-	WorkingDays  []int            `json:"working_days"`
-	PublishedAt  *time.Time       `json:"published_at"`
-	Today        int              `json:"today"` // 0 = Sunday, school time
-	Periods      []GuardianPeriod `json:"periods"`
-}
-
-var errNoPublishedRoutine = &apperror.Error{Status: http.StatusNotFound, Code: "NO_ROUTINE", Message: "No class routine has been published for this class yet."}
 
 // Routine is the published routine of the child's current section; with a
 // day (0–6, or "today") only that day's periods.
@@ -523,80 +243,7 @@ func (s *GuardianService) Routine(ctx context.Context, guardian *models.User, ra
 	if err != nil {
 		return nil, err
 	}
-	hist, err := s.enrollments.History(ctx, l.Student.ID)
-	if err != nil {
-		return nil, err
-	}
-	en := latestEnrollment(hist)
-	if en == nil {
-		return nil, errNoPublishedRoutine
-	}
-	day := -1
-	today := int(s.now().In(s.loc).Weekday())
-	switch raw := strings.TrimSpace(strings.ToLower(rawDay)); raw {
-	case "":
-	case "today":
-		day = today
-	default:
-		if _, err := fmt.Sscanf(raw, "%d", &day); err != nil || day < 0 || day > 6 || fmt.Sprint(day) != raw {
-			return nil, apperror.Validation(map[string]string{"day": "Choose a day from 0 (Sunday) to 6 (Saturday), or today."})
-		}
-	}
-	rt, err := s.routines.SectionRoutine(ctx, en.Section.ID)
-	if err != nil {
-		var ae *apperror.Error
-		if errors.As(err, &ae) && ae.Status == http.StatusNotFound {
-			return nil, errNoPublishedRoutine
-		}
-		return nil, err
-	}
-	if rt.Status != models.RoutinePublished {
-		return nil, errNoPublishedRoutine
-	}
-	out := &GuardianRoutine{Name: rt.Name, AcademicYear: rt.AcademicYear, Class: rt.Class, Section: rt.Section.Name, RoomNumber: rt.Section.RoomNumber,
-		WorkingDays: rt.WorkingDays, PublishedAt: rt.PublishedAt, Today: today, Periods: []GuardianPeriod{}}
-	for _, e := range rt.Entries {
-		if day >= 0 && e.Day != day {
-			continue
-		}
-		p := GuardianPeriod{Day: e.Day, StartTime: e.StartTime, EndTime: e.EndTime, PeriodNumber: e.PeriodNumber, Label: e.Label, Type: e.Type, RoomNumber: e.RoomNumber}
-		if e.Subject != nil {
-			p.Subject = &struct {
-				Name string `json:"name"`
-				Code string `json:"code"`
-			}{e.Subject.Name, e.Subject.Code}
-		}
-		if e.Teacher != nil {
-			p.Teacher = &struct {
-				FullName    string `json:"full_name"`
-				Designation string `json:"designation"`
-			}{e.Teacher.FullName, e.Teacher.Designation}
-		}
-		out.Periods = append(out.Periods, p)
-	}
-	return out, nil
-}
-
-// ---- fees and payments (Feature 15): read-only ----
-
-func stripInvoice(i *models.Invoice) { i.CreatedBy = nil }
-
-func stripPayment(p *models.Payment) {
-	p.RecordedBy, p.VerifiedBy, p.Remarks = nil, nil, nil
-}
-
-func stripRefund(r *models.Refund) { r.ProcessedBy = nil }
-
-// GuardianFeeSummary is a child's fees at a glance.
-type GuardianFeeSummary struct {
-	Charged        models.Money     `json:"total_invoiced"`
-	Discounts      models.Money     `json:"total_discounts"`
-	Paid           models.Money     `json:"total_paid"`
-	Outstanding    models.Money     `json:"outstanding"`
-	Overdue        models.Money     `json:"overdue"`
-	PendingCheques models.Money     `json:"pending_cheques"`
-	OpenInvoices   []models.Invoice `json:"open_invoices"`
-	RecentPayments []models.Payment `json:"recent_payments"`
+	return s.rec.routine(ctx, l.Student.ID, rawDay)
 }
 
 // FeeSummary is a child's fee summary (all academic years).
@@ -605,23 +252,7 @@ func (s *GuardianService) FeeSummary(ctx context.Context, guardian *models.User,
 	if err != nil {
 		return nil, err
 	}
-	sum, err := s.finance.StudentFeeSummary(ctx, l.Student.ID)
-	if err != nil {
-		return nil, err
-	}
-	ledger, err := s.finance.StudentLedger(ctx, l.Student.ID, "", "", "")
-	if err != nil {
-		return nil, err
-	}
-	out := &GuardianFeeSummary{Charged: ledger.Charges, Discounts: ledger.Discounts, Paid: ledger.Payments, Outstanding: sum.Outstanding,
-		Overdue: sum.Overdue, PendingCheques: sum.PendingCheques, OpenInvoices: sum.OpenInvoices, RecentPayments: sum.RecentPayments}
-	for i := range out.OpenInvoices {
-		stripInvoice(&out.OpenInvoices[i])
-	}
-	for i := range out.RecentPayments {
-		stripPayment(&out.RecentPayments[i])
-	}
-	return out, nil
+	return s.rec.feeSummary(ctx, l.Student.ID)
 }
 
 // Invoices lists a child's invoices.
@@ -630,15 +261,7 @@ func (s *GuardianService) Invoices(ctx context.Context, guardian *models.User, r
 	if err != nil {
 		return nil, err
 	}
-	in.StudentID, in.ClassID, in.SectionID, in.Search = l.Student.ID.String(), "", "", ""
-	res, err := s.finance.Invoices(ctx, in)
-	if err != nil {
-		return nil, err
-	}
-	for i := range res.Invoices {
-		stripInvoice(&res.Invoices[i])
-	}
-	return res, nil
+	return s.rec.invoices(ctx, l.Student.ID, in)
 }
 
 // Invoice is one of the child's invoices; another student's is not found.
@@ -647,26 +270,7 @@ func (s *GuardianService) Invoice(ctx context.Context, guardian *models.User, ra
 	if err != nil {
 		return nil, err
 	}
-	id, err := uuid.Parse(strings.TrimSpace(rawInvoice))
-	if err != nil {
-		return nil, recordNotFound("Invoice")
-	}
-	inv, err := s.finance.Invoice(ctx, id)
-	if err != nil {
-		var ae *apperror.Error
-		if errors.As(err, &ae) && ae.Status == http.StatusNotFound {
-			return nil, recordNotFound("Invoice")
-		}
-		return nil, err
-	}
-	if inv.Student.ID != l.Student.ID {
-		return nil, recordNotFound("Invoice")
-	}
-	stripInvoice(inv.Invoice)
-	for i := range inv.Discounts {
-		inv.Discounts[i].ApprovedBy, inv.Discounts[i].ReversedBy = nil, nil
-	}
-	return inv, nil
+	return s.rec.invoice(ctx, l.Student.ID, rawInvoice)
 }
 
 // Payments lists a child's payments.
@@ -675,15 +279,7 @@ func (s *GuardianService) Payments(ctx context.Context, guardian *models.User, r
 	if err != nil {
 		return nil, err
 	}
-	in.StudentID, in.AccountID, in.Search, in.Verification = l.Student.ID.String(), "", "", ""
-	res, err := s.finance.Payments(ctx, in)
-	if err != nil {
-		return nil, err
-	}
-	for i := range res.Payments {
-		stripPayment(&res.Payments[i])
-	}
-	return res, nil
+	return s.rec.payments(ctx, l.Student.ID, in)
 }
 
 // Receipt is a receipt of the child's payment, by payment id or receipt
@@ -693,28 +289,7 @@ func (s *GuardianService) Receipt(ctx context.Context, guardian *models.User, ra
 	if err != nil {
 		return nil, err
 	}
-	ref := strings.TrimSpace(rawReceipt)
-	var r *Receipt
-	if id, perr := uuid.Parse(ref); perr == nil {
-		r, err = s.finance.PaymentReceipt(ctx, id)
-	} else {
-		r, err = s.finance.ReceiptByNumber(ctx, ref)
-	}
-	if err != nil {
-		var ae *apperror.Error
-		if errors.As(err, &ae) && (ae.Status == http.StatusNotFound || ae.Status == http.StatusUnprocessableEntity) {
-			return nil, recordNotFound("Receipt")
-		}
-		return nil, err
-	}
-	if r.Student.ID != l.Student.ID {
-		return nil, recordNotFound("Receipt")
-	}
-	stripPayment(r.Payment)
-	for i := range r.Refunds {
-		stripRefund(&r.Refunds[i])
-	}
-	return r, nil
+	return s.rec.receipt(ctx, l.Student.ID, rawReceipt)
 }
 
 // FeeLedger is a child's fee ledger with running balance.
@@ -723,17 +298,10 @@ func (s *GuardianService) FeeLedger(ctx context.Context, guardian *models.User, 
 	if err != nil {
 		return nil, err
 	}
-	return s.finance.StudentLedger(ctx, l.Student.ID, rawYear, rawFrom, rawTo)
+	return s.rec.feeLedger(ctx, l.Student.ID, rawYear, rawFrom, rawTo)
 }
 
 // ---- dashboard ----
-
-// UpcomingExam is the next examination with the child's next paper.
-type UpcomingExam struct {
-	Examination GuardianExam   `json:"examination"`
-	NextPaper   *GuardianPaper `json:"next_paper"`
-	Papers      int            `json:"papers"`
-}
 
 // ChildOverview is the dashboard of one child.
 type ChildOverview struct {
@@ -755,43 +323,25 @@ func (s *GuardianService) Overview(ctx context.Context, guardian *models.User, r
 	if err != nil {
 		return nil, err
 	}
-	out := &ChildOverview{Child: *c, UpcomingExams: []UpcomingExam{}}
-	if out.Attendance, err = s.AttendanceSummary(ctx, guardian, rawID, ""); err != nil {
+	id := l.Student.ID
+	out := &ChildOverview{Child: *c}
+	if out.Attendance, err = s.rec.attendanceSummary(ctx, id, ""); err != nil {
 		return nil, err
 	}
-	today := s.today().Format(models.DateLayout)
-	exams, err := s.exams.StudentExams(ctx, classYears(hist), ListExamsInput{From: today, Status: string(models.ExamPublished), PageSize: 5})
-	if err != nil {
+	if out.UpcomingExams, err = s.rec.upcomingExams(ctx, hist, 5); err != nil {
 		return nil, err
 	}
-	for i := range exams.Exams {
-		tt, err := s.timetable(ctx, l.Student.ID, exams.Exams[i].ID, hist)
-		if err != nil {
-			continue
-		}
-		u := UpcomingExam{Examination: tt.Examination, Papers: len(tt.Papers)}
-		for j := range tt.Papers {
-			if tt.Papers[j].Date >= today {
-				u.NextPaper = &tt.Papers[j]
-				break
-			}
-		}
-		out.UpcomingExams = append(out.UpcomingExams, u)
-	}
-	sort.SliceStable(out.UpcomingExams, func(i, j int) bool {
-		return out.UpcomingExams[i].Examination.StartDate < out.UpcomingExams[j].Examination.StartDate
-	})
-	results, err := s.Results(ctx, guardian, rawID, "")
+	results, err := s.rec.publishedResults(ctx, id, ResultFilter{})
 	if err != nil {
 		return nil, err
 	}
 	if len(results) > 0 {
 		out.LatestResult = &results[0]
 	}
-	if out.Fees, err = s.FeeSummary(ctx, guardian, rawID); err != nil {
+	if out.Fees, err = s.rec.feeSummary(ctx, id); err != nil {
 		return nil, err
 	}
-	if rt, err := s.Routine(ctx, guardian, rawID, "today"); err == nil {
+	if rt, err := s.rec.routine(ctx, id, "today"); err == nil {
 		out.TodayRoutine = rt
 	}
 	return out, nil
@@ -812,7 +362,7 @@ func (s *GuardianService) Dashboard(ctx context.Context, guardian *models.User) 
 	if err != nil {
 		return nil, err
 	}
-	return &GuardianDashboard{Guardian: guardian.ToDTO(), Children: children, Today: s.today().Format(models.DateLayout),
+	return &GuardianDashboard{Guardian: guardian.ToDTO(), Children: children, Today: s.rec.today().Format(models.DateLayout),
 		Notices: models.Unavailable[[]any](models.ModuleNotices)}, nil
 }
 

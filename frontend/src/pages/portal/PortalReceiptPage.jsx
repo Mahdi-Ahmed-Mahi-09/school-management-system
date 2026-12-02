@@ -2,24 +2,23 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Printer } from 'lucide-react'
 import { getErrorMessage } from '../../api/client'
-import { guardianApi } from '../../api/services'
 import { FinancePrintHeading, FinancePrintStyle, PaymentStatusBadge } from '../../components/finance/FinanceParts'
-import { useGuardian } from '../../components/guardian/GuardianPortal'
+import { usePortal } from '../../components/portal/PortalContext'
 import { Button } from '../../components/ui/Button'
 import { buttonClasses } from '../../components/ui/buttonStyles'
 import { Alert, Card, ErrorState, Skeleton } from '../../components/ui/Display'
 import { methodLabel, money, paisa } from '../../lib/finance'
 import { formatDate, formatDateTime } from '../../lib/utils'
 
-/** A receipt of the child's payment (the school's original receipt, reprinted). */
-export default function GuardianReceiptPage() {
+/** A receipt of the student's payment (the school's original receipt, reprinted). */
+export default function PortalReceiptPage() {
   const { receiptId } = useParams()
-  const { child } = useGuardian()
+  const { api, base } = usePortal()
   const [state, setState] = useState({ loading: true, error: null, r: null })
   const [printedAt] = useState(() => new Date().toISOString())
   useEffect(() => {
-    guardianApi.receipt(child.id, receiptId).then((r) => setState({ loading: false, error: null, r })).catch((err) => setState({ loading: false, error: getErrorMessage(err), r: null }))
-  }, [child.id, receiptId])
+    api.receipt(receiptId).then((r) => setState({ loading: false, error: null, r })).catch((err) => setState({ loading: false, error: getErrorMessage(err), r: null }))
+  }, [api, receiptId])
   if (state.error) return <Card><ErrorState title="Receipt not available" message={state.error} /></Card>
   if (state.loading) return <Skeleton className="h-96" />
   const r = state.r
@@ -28,7 +27,7 @@ export default function GuardianReceiptPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <FinancePrintStyle />
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link to="/guardian/fees?tab=payments" className={buttonClasses('ghost')}><ArrowLeft className="size-4" aria-hidden="true" /> Payments</Link>
+        <Link to={`${base}/fees?tab=payments`} className={buttonClasses('ghost')}><ArrowLeft className="size-4" aria-hidden="true" /> Payments</Link>
         <Button icon={Printer} onClick={() => window.print()}>Print receipt</Button>
       </div>
       {r.status === 'pending_clearance' && <Alert tone="warning" className="print:hidden">This cheque hasn't cleared yet.</Alert>}

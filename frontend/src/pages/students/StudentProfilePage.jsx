@@ -28,6 +28,7 @@ import { StudentEnrollmentCard } from '../../components/enrollments/StudentEnrol
 import { StudentAttendanceCard } from '../../components/attendance/StudentAttendanceCard'
 import { StudentResultsCard } from '../../components/results/StudentResultsCard'
 import { GuardianLinksCard } from '../../components/guardian/GuardianLinksCard'
+import { StudentAccountCard } from '../../components/students/StudentAccountCard'
 import { PERMISSIONS } from '../../lib/roles'
 import { ageOn, formatDateOnly, genderLabel } from '../../lib/students'
 import { formatDateTime } from '../../lib/utils'
@@ -193,6 +194,7 @@ export default function StudentProfilePage() {
       {can(PERMISSIONS.RESULTS_READ) && <StudentResultsCard student={s} />}
 
       {can(PERMISSIONS.GUARDIAN_LINKS_READ) && <GuardianLinksCard student={s} />}
+      {can(PERMISSIONS.STUDENTS_READ) && <StudentAccountCard student={s} />}
 
       <DeleteStudentDialog
         student={s}

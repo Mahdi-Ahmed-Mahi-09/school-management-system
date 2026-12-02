@@ -2,37 +2,36 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { CalendarClock, Info } from 'lucide-react'
 import { getErrorMessage } from '../../api/client'
-import { guardianApi } from '../../api/services'
 import { ExamStatusBadge } from '../../components/examinations/ExamStatusBadge'
 import { TimetableTable } from '../../components/examinations/TimetableView'
-import { useGuardian } from '../../components/guardian/GuardianPortal'
+import { usePortal } from '../../components/portal/PortalContext'
 import { Alert, Card, CardHeader, EmptyState, ErrorState, PageHeader, Skeleton } from '../../components/ui/Display'
 import { cn, formatDate } from '../../lib/utils'
 
-/** The child's examinations and the timetable of their class. */
-export default function ChildExamsPage() {
-  const { child } = useGuardian()
+/** The student's examinations and the timetable of their class. */
+export default function PortalExamsPage() {
+  const { api, audience } = usePortal()
   const [params, setParams] = useSearchParams()
   const [list, setList] = useState({ loading: true, error: null, exams: [] })
   const [tt, setTt] = useState({ loading: false, error: null, t: null })
   useEffect(() => {
-    guardianApi.examinations(child.id, { page_size: 50 })
+    api.examinations({ page_size: 50 })
       .then(({ exams }) => setList({ loading: false, error: null, exams }))
       .catch((err) => setList({ loading: false, error: getErrorMessage(err), exams: [] }))
-  }, [child.id])
+  }, [api])
   const [today] = useState(() => new Date().toLocaleDateString('en-CA'))
   const upcoming = list.exams.filter((x) => x.end_date >= today && x.status !== 'cancelled')
   const selected = params.get('exam') || upcoming[upcoming.length - 1]?.id || list.exams[0]?.id
   useEffect(() => {
     if (!selected) return
     setTt({ loading: true, error: null, t: null })
-    guardianApi.timetable(child.id, selected).then((t) => setTt({ loading: false, error: null, t })).catch((err) => setTt({ loading: false, error: getErrorMessage(err), t: null }))
-  }, [child.id, selected])
+    api.timetable(selected).then((t) => setTt({ loading: false, error: null, t })).catch((err) => setTt({ loading: false, error: getErrorMessage(err), t: null }))
+  }, [api, selected])
   const pick = (id) => setParams((p) => { const n = new URLSearchParams(p); n.set('exam', id); return n }, { replace: true })
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <PageHeader title="Examination schedule" description="Examinations published by the school for your child's class." />
+      <PageHeader title="Examination schedule" description={`Examinations published by the school for ${audience === 'student' ? 'your' : "your child's"} class.`} />
       {list.error ? <Card><ErrorState title="Couldn't load examinations" message={list.error} /></Card> : list.loading ? <Skeleton className="h-64" /> : list.exams.length === 0 ? (
         <Card><EmptyState icon={CalendarClock} title="No examinations published yet" /></Card>
       ) : (

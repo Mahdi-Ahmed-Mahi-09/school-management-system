@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ReceiptText, Wallet } from 'lucide-react'
 import { getErrorMessage } from '../../api/client'
-import { guardianApi } from '../../api/services'
 import { Amount, InvoiceStatusBadge, MethodText, MoneyStat, PaymentStatusBadge } from '../../components/finance/FinanceParts'
-import { useGuardian } from '../../components/guardian/GuardianPortal'
+import { usePortal } from '../../components/portal/PortalContext'
 import { Alert, Card, EmptyState, ErrorState, PageHeader, Skeleton } from '../../components/ui/Display'
 import { Pagination } from '../../components/ui/Pagination'
 import { LEDGER_META, money, paisa } from '../../lib/finance'
@@ -12,12 +11,13 @@ import { cn, formatDate } from '../../lib/utils'
 
 const TABS = [['invoices', 'Invoices'], ['payments', 'Payments'], ['ledger', 'Statement']]
 
-function Invoices({ childId }) {
+function Invoices() {
+  const { api, base } = usePortal()
   const [page, setPage] = useState(1)
   const [s, setS] = useState({ loading: true, error: null, invoices: [], meta: null })
   useEffect(() => {
-    guardianApi.invoices(childId, { page, page_size: 10 }).then((r) => setS({ loading: false, error: null, ...r })).catch((err) => setS({ loading: false, error: getErrorMessage(err), invoices: [], meta: null }))
-  }, [childId, page])
+    api.invoices({ page, page_size: 10 }).then((r) => setS({ loading: false, error: null, ...r })).catch((err) => setS({ loading: false, error: getErrorMessage(err), invoices: [], meta: null }))
+  }, [api, page])
   if (s.error) return <ErrorState title="Couldn't load invoices" message={s.error} />
   if (s.loading) return <div className="p-6"><Skeleton className="h-32" /></div>
   if (!s.invoices.length) return <EmptyState icon={ReceiptText} title="No invoices yet" className="py-10" />
@@ -26,7 +26,7 @@ function Invoices({ childId }) {
       <ul className="divide-y divide-slate-100" data-testid="guardian-invoices">
         {s.invoices.map((i) => (
           <li key={i.id}>
-            <Link to={`/guardian/invoices/${i.id}`} className="flex flex-col gap-2 px-5 py-3 hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between sm:px-6" data-testid="guardian-invoice">
+            <Link to={`${base}/invoices/${i.id}`} className="flex flex-col gap-2 px-5 py-3 hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between sm:px-6" data-testid="guardian-invoice">
               <span className="min-w-0">
                 <span className="block font-medium text-slate-900">{i.billing_period_label}</span>
                 <span className="text-xs text-slate-500">{i.invoice_number} · Issued {formatDate(i.issue_date)} · Due {formatDate(i.due_date)}</span>
@@ -46,12 +46,13 @@ function Invoices({ childId }) {
   )
 }
 
-function Payments({ childId }) {
+function Payments() {
+  const { api, base } = usePortal()
   const [page, setPage] = useState(1)
   const [s, setS] = useState({ loading: true, error: null, payments: [], meta: null })
   useEffect(() => {
-    guardianApi.payments(childId, { page, page_size: 10 }).then((r) => setS({ loading: false, error: null, ...r })).catch((err) => setS({ loading: false, error: getErrorMessage(err), payments: [], meta: null }))
-  }, [childId, page])
+    api.payments({ page, page_size: 10 }).then((r) => setS({ loading: false, error: null, ...r })).catch((err) => setS({ loading: false, error: getErrorMessage(err), payments: [], meta: null }))
+  }, [api, page])
   if (s.error) return <ErrorState title="Couldn't load payments" message={s.error} />
   if (s.loading) return <div className="p-6"><Skeleton className="h-32" /></div>
   if (!s.payments.length) return <EmptyState icon={Wallet} title="No payments recorded yet" className="py-10" />
@@ -66,7 +67,7 @@ function Payments({ childId }) {
             </span>
             <span className="flex flex-wrap items-center gap-3">
               <PaymentStatusBadge status={p.status} />
-              <Link to={`/guardian/receipts/${p.id}`} className="text-sm font-medium text-brand-700 hover:underline">Receipt</Link>
+              <Link to={`${base}/receipts/${p.id}`} className="text-sm font-medium text-brand-700 hover:underline">Receipt</Link>
             </span>
           </li>
         ))}
@@ -76,11 +77,12 @@ function Payments({ childId }) {
   )
 }
 
-function Ledger({ childId }) {
+function Ledger() {
+  const { api } = usePortal()
   const [s, setS] = useState({ loading: true, error: null, l: null })
   useEffect(() => {
-    guardianApi.ledger(childId).then((l) => setS({ loading: false, error: null, l })).catch((err) => setS({ loading: false, error: getErrorMessage(err), l: null }))
-  }, [childId])
+    api.ledger().then((l) => setS({ loading: false, error: null, l })).catch((err) => setS({ loading: false, error: getErrorMessage(err), l: null }))
+  }, [api])
   if (s.error) return <ErrorState title="Couldn't load the statement" message={s.error} />
   if (s.loading) return <div className="p-6"><Skeleton className="h-32" /></div>
   if (!s.l.entries.length) return <EmptyState icon={ReceiptText} title="Nothing to show yet" className="py-10" />
@@ -107,14 +109,14 @@ function Ledger({ childId }) {
 }
 
 /** Read-only fees: what was charged, paid and is still due. Payments are made at the school office. */
-export default function ChildFeesPage() {
-  const { child } = useGuardian()
+export default function PortalFeesPage() {
+  const { api } = usePortal()
   const [params, setParams] = useSearchParams()
   const tab = TABS.some(([k]) => k === params.get('tab')) ? params.get('tab') : 'invoices'
   const [sum, setSum] = useState({ loading: true, error: null, s: null })
   useEffect(() => {
-    guardianApi.feeSummary(child.id).then((s) => setSum({ loading: false, error: null, s })).catch((err) => setSum({ loading: false, error: getErrorMessage(err), s: null }))
-  }, [child.id])
+    api.feeSummary().then((s) => setSum({ loading: false, error: null, s })).catch((err) => setSum({ loading: false, error: getErrorMessage(err), s: null }))
+  }, [api])
   const s = sum.s
   return (
     <div className="space-y-6 animate-fade-in">
@@ -137,9 +139,9 @@ export default function ChildFeesPage() {
               className={cn('-mb-px border-b-2 px-3 py-3 text-sm font-medium', tab === k ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500 hover:text-slate-800')}>{label}</button>
           ))}
         </div>
-        {tab === 'invoices' && <Invoices childId={child.id} />}
-        {tab === 'payments' && <Payments childId={child.id} />}
-        {tab === 'ledger' && <Ledger childId={child.id} />}
+        {tab === 'invoices' && <Invoices />}
+        {tab === 'payments' && <Payments />}
+        {tab === 'ledger' && <Ledger />}
       </Card>
     </div>
   )

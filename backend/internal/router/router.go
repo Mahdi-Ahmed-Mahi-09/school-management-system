@@ -44,6 +44,7 @@ type Deps struct {
 	Fees                *service.FeeService
 	Finance             *service.FinanceService
 	Guardian            *service.GuardianService
+	StudentPortal       *service.StudentPortalService
 	Cookie              handler.CookieConfig
 	AllowedOrigins      []string
 	LoginRateLimit      int
@@ -89,6 +90,7 @@ func New(d Deps) *gin.Engine {
 	feeH := handler.NewFeeHandler(d.Fees)
 	finH := handler.NewFinanceHandler(d.Finance)
 	guardianH := handler.NewGuardianHandler(d.Guardian)
+	studentPortalH := handler.NewStudentPortalHandler(d.StudentPortal)
 	resultH := handler.NewResultHandler(d.Results)
 	loginLimiter := middleware.NewRateLimiter(d.LoginRateLimit, d.LoginRateWindow)
 
@@ -130,6 +132,7 @@ func New(d Deps) *gin.Engine {
 	users.PATCH("/:id/role", middleware.RequirePermission(models.PermUsersManageRoles), userH.ChangeRole)
 	users.PATCH("/:id/status", middleware.RequirePermission(models.PermUsersManageStatus), userH.ChangeStatus)
 	users.PUT("/:id/password", middleware.RequirePermission(models.PermUsersResetPassword), userH.ResetPassword)
+	users.GET("/:id/student", middleware.RequirePermission(models.PermUsersRead), studentPortalH.AccountStudent)
 
 	// Admin dashboard: admin role AND the dashboard permission are both required.
 	admin := protected.Group("/admin", middleware.RequireRoles(models.RoleAdmin))
@@ -171,6 +174,39 @@ func New(d Deps) *gin.Engine {
 	child.GET("/receipts/:receiptId", guardianH.Receipt)
 	child.GET("/fee-ledger", guardianH.FeeLedger)
 
+	// Student portal (Feature 17): student role AND the portal permission.
+	// No route takes a student id: every request resolves the record linked
+	// to the signed-in account. Only the student's own contact details,
+	// photo and account phone can be changed; everything else is read-only.
+	me := protected.Group("/student", middleware.RequireRoles(models.RoleStudent), middleware.RequirePermission(models.PermStudentPortal))
+	me.GET("/dashboard", studentPortalH.Dashboard)
+	me.GET("/profile", studentPortalH.Profile)
+	me.PUT("/profile", studentPortalH.UpdateProfile)
+	me.GET("/photo", studentPortalH.Photo)
+	me.PUT("/photo", studentPortalH.UploadPhoto)
+	me.DELETE("/photo", studentPortalH.RemovePhoto)
+	me.GET("/academics", studentPortalH.Academics)
+	me.GET("/enrollment-history", studentPortalH.EnrollmentHistory)
+	me.GET("/attendance", studentPortalH.Attendance)
+	me.GET("/attendance/summary", studentPortalH.AttendanceSummary)
+	me.GET("/examinations", studentPortalH.Examinations)
+	me.GET("/examinations/upcoming", studentPortalH.UpcomingExams)
+	me.GET("/examinations/:examinationId/timetable", studentPortalH.Timetable)
+	me.GET("/results", studentPortalH.Results)
+	me.GET("/results/:resultId", studentPortalH.Result)
+	me.GET("/report-card/:resultId", studentPortalH.ReportCard)
+	me.GET("/routine", studentPortalH.Routine)
+	me.GET("/routine/daily", studentPortalH.DailyRoutine)
+	me.GET("/fee-summary", studentPortalH.FeeSummary)
+	me.GET("/invoices", studentPortalH.Invoices)
+	me.GET("/invoices/:invoiceId", studentPortalH.Invoice)
+	me.GET("/payments", studentPortalH.Payments)
+	me.GET("/receipts/:receiptId", studentPortalH.Receipt)
+	me.GET("/fee-ledger", studentPortalH.FeeLedger)
+	me.GET("/notices", studentPortalH.Notices)
+	me.GET("/account", studentPortalH.Account)
+	me.PUT("/account", studentPortalH.UpdateAccount)
+
 	// Student management: admin role AND the specific permission are both required.
 	students := protected.Group("/students", middleware.RequireRoles(models.RoleAdmin))
 	students.GET("", middleware.RequirePermission(models.PermStudentsRead), studentH.List)
@@ -182,6 +218,10 @@ func New(d Deps) *gin.Engine {
 	students.PUT("/:id/photo", middleware.RequirePermission(models.PermStudentsUpdate), studentH.UploadPhoto)
 	students.DELETE("/:id/photo", middleware.RequirePermission(models.PermStudentsUpdate), studentH.RemovePhoto)
 	students.DELETE("/:id", middleware.RequirePermission(models.PermStudentsDelete), studentH.Delete)
+	// Student account links (Feature 17).
+	students.GET("/:id/account", middleware.RequirePermission(models.PermStudentsRead), studentPortalH.AccountLink)
+	students.PUT("/:id/account", middleware.RequirePermission(models.PermStudentAccountsManage), studentPortalH.LinkAccount)
+	students.DELETE("/:id/account", middleware.RequirePermission(models.PermStudentAccountsManage), studentPortalH.UnlinkAccount)
 	students.GET("/:id/enrollment-history", middleware.RequirePermission(models.PermEnrollmentsRead), enrollH.StudentEnrollmentHistory)
 	students.GET("/:id/attendance", middleware.RequirePermission(models.PermAttendanceRead), attendanceH.StudentAttendance)
 	students.GET("/:id/attendance/summary", middleware.RequirePermission(models.PermAttendanceRead), attendanceH.StudentAttendanceSummary)
